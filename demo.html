@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>找搭子 - 发现精彩活动</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .card-overlay { background: linear-gradient(to top, rgba(0,0,0,.75) 0%, rgba(0,0,0,.35) 45%, transparent 100%); }
+    .activity-card { transition: all .25s ease; }
+    .activity-card:hover { transform: translateY(-4px); }
+    .card-img { transition: transform .45s ease; }
+    .activity-card:hover .card-img { transform: scale(1.04); }
+    .page-hidden { display: none; }
+    .fade-in { animation: fadeIn .25s ease-out; }
+    .modal-in { animation: modalIn .22s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes modalIn { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: scale(1); } }
+  </style>
+</head>
+<body class="bg-white min-h-screen text-gray-900">
+
+  <nav class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-gray-100">
+    <div class="container mx-auto px-4 sm:px-6 py-3">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-gradient-to-br from-gray-700 to-gray-900 flex items-center justify-center text-white text-sm font-semibold">
+            JD
+          </div>
+          <div class="hidden sm:block">
+            <p class="text-sm font-semibold">下午好</p>
+            <p class="text-xs text-gray-500">发现今天的精彩活动</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button class="p-2 rounded-full hover:bg-gray-100 transition-colors" aria-label="搜索">
+            <svg class="w-5 h-5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+            </svg>
+          </button>
+          <button class="p-2 rounded-full hover:bg-gray-100 transition-colors relative" aria-label="消息">
+            <svg class="w-5 h-5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
+            </svg>
+            <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full"></span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div id="homePage">
+    <div class="container mx-auto px-4 sm:px-6 py-4">
+      <div class="relative">
+        <svg class="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+        </svg>
+        <input id="searchInput" type="text" placeholder="搜索活动、地点..." oninput="filterActivities()"
+          class="w-full pl-12 pr-4 py-3.5 bg-gray-50 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-gray-200 focus:bg-white transition-all" />
+      </div>
+    </div>
+
+    <div class="container mx-auto px-4 sm:px-6 pb-4">
+      <div class="flex gap-3 overflow-x-auto hide-scrollbar">
+        <button onclick="setCategory('')" id="cat-all" class="category-btn px-5 py-2.5 text-sm font-medium rounded-full whitespace-nowrap bg-gray-900 text-white">全部</button>
+        <button onclick="setCategory('SPORTS')" id="cat-sports" class="category-btn px-5 py-2.5 text-sm font-medium rounded-full whitespace-nowrap bg-gray-100 text-gray-600">运动健身</button>
+        <button onclick="setCategory('LEISURE')" id="cat-leisure" class="category-btn px-5 py-2.5 text-sm font-medium rounded-full whitespace-nowrap bg-gray-100 text-gray-600">休闲娱乐</button>
+        <button onclick="setCategory('OUTDOOR')" id="cat-outdoor" class="category-btn px-5 py-2.5 text-sm font-medium rounded-full whitespace-nowrap bg-gray-100 text-gray-600">户外旅行</button>
+      </div>
+    </div>
+
+    <div class="container mx-auto px-4 sm:px-6 pb-8">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-semibold">推荐活动</h2>
+        <button class="text-sm text-gray-500">查看全部</button>
+      </div>
+      <div id="featuredList" class="flex gap-4 overflow-x-auto hide-scrollbar pb-2"></div>
+    </div>
+
+    <div class="container mx-auto px-4 sm:px-6 pb-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-semibold">全部活动</h2>
+        <span id="activityCount" class="text-sm text-gray-500">0个活动</span>
+      </div>
+    </div>
+
+    <div class="container mx-auto px-4 sm:px-6 pb-24">
+      <div id="activityList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></div>
+      <div id="emptyState" class="hidden text-center py-16">
+        <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-gray-100 flex items-center justify-center">
+          <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+          </svg>
+        </div>
+        <p class="text-gray-500 mb-4">没有找到符合条件的活动</p>
+        <button onclick="resetFilters()" class="text-sm font-medium hover:underline">清除筛选</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="myPage" class="page-hidden">
+    <div class="container mx-auto px-4 sm:px-6 pt-20 pb-4">
+      <h1 class="text-2xl font-bold mb-2">我的活动</h1>
+      <p class="text-gray-500">查看我报名和我发布的活动</p>
+    </div>
+
+    <div class="container mx-auto px-4 sm:px-6 pb-4">
+      <div class="inline-flex p-1 bg-gray-100 rounded-full gap-1">
+        <button id="myTabApplied" onclick="setMyTab('applied')" class="px-4 py-2 rounded-full text-sm font-medium bg-gray-900 text-white">我报名的</button>
+        <button id="myTabPublished" onclick="setMyTab('published')" class="px-4 py-2 rounded-full text-sm font-medium text-gray-600">我发布的</button>
+      </div>
+    </div>
+
+    <div id="myEmptyState" class="container mx-auto px-4 sm:px-6 py-16">
+      <div class="text-center">
+        <div class="w-20 h-20 mx-auto mb-4 rounded-full bg-gray-100 flex items-center justify-center">
+          <svg class="w-10 h-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
+          </svg>
+        </div>
+        <p class="text-gray-500 mb-6">这里还没有活动</p>
+        <div class="flex flex-col sm:flex-row gap-3 justify-center">
+          <button onclick="switchPage('home')" class="px-6 py-3 bg-gray-900 text-white font-medium rounded-full hover:bg-gray-800 transition-colors">去逛逛</button>
+          <button onclick="resetData()" class="px-6 py-3 bg-gray-100 text-gray-700 font-medium rounded-full hover:bg-gray-200 transition-colors">重置数据</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="myActivityList" class="container mx-auto px-4 sm:px-6 pb-24">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></div>
+    </div>
+  </div>
+
+  <div id="modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center">
+    <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal()"></div>
+    <div class="modal-in relative bg-white w-full sm:max-w-lg sm:rounded-3xl sm:max-h-[88vh] overflow-y-auto overflow-x-hidden shadow-2xl">
+      <div class="relative h-48 sm:h-56 overflow-hidden">
+        <img id="modalImage" src="" alt="" class="w-full h-full object-cover">
+        <div class="absolute inset-0 card-overlay"></div>
+        <button onclick="closeModal()" class="absolute top-4 right-4 w-10 h-10 bg-white/90 rounded-full flex items-center justify-center shadow-lg hover:bg-white">
+          <svg class="w-5 h-5 text-gray-900" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+        <div id="modalStatus" class="absolute bottom-4 left-4 px-3 py-1.5 rounded-full text-xs font-medium text-white"></div>
+      </div>
+      <div class="p-6">
+        <div class="flex items-start justify-between mb-4 gap-4">
+          <div>
+            <h2 id="modalTitle" class="text-xl font-bold mb-2"></h2>
+            <p id="modalLocation" class="text-sm text-gray-600 flex items-center gap-1.5">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+              </svg>
+              <span></span>
+            </p>
+          </div>
+          <div class="flex items-center gap-1.5 bg-gray-100 rounded-full px-3 py-1.5 shrink-0">
+            <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"></path>
+            </svg>
+            <span id="modalParticipants" class="text-sm font-medium"></span>
+          </div>
+        </div>
+
+        <div class="flex gap-4 mb-5 flex-wrap">
+          <div class="flex items-center gap-2 text-sm text-gray-600">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+            </svg>
+            <span id="modalDate"></span>
+          </div>
+          <div class="flex items-center gap-2 text-sm text-gray-600">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <span id="modalTime"></span>
+          </div>
+        </div>
+
+        <div class="mb-5">
+          <h3 class="text-sm font-medium mb-2">活动描述</h3>
+          <p id="modalDescription" class="text-sm text-gray-600 leading-relaxed"></p>
+        </div>
+
+        <div class="bg-gray-50 rounded-2xl p-4 mb-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-medium">已报名</h3>
+            <span id="modalParticipantCount" class="text-xs text-gray-500"></span>
+          </div>
+          <div id="modalParticipantsList" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div class="mb-5">
+          <h3 class="text-sm font-medium mb-2">费用说明</h3>
+          <p id="modalFee" class="text-sm text-gray-600"></p>
+        </div>
+
+        <button id="modalApplyBtn" class="w-full py-4 rounded-2xl font-semibold transition-all duration-200"></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden fixed bottom-24 sm:bottom-8 left-1/2 -translate-x-1/2 px-5 py-3 bg-gray-900 text-white text-sm rounded-full shadow-lg z-50 fade-in"></div>
+
+  <div id="publishModal" class="hidden fixed inset-0 z-50 bg-white">
+    <div class="h-full overflow-y-auto">
+      <div class="sticky top-0 z-10 bg-white/95 backdrop-blur-md border-b border-gray-100">
+        <div class="container mx-auto px-4 sm:px-6 py-4">
+          <div class="flex items-center justify-between">
+            <button onclick="closePublishModal()" class="p-2 -ml-2 rounded-full hover:bg-gray-100 transition-colors">
+              <svg class="w-6 h-6 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+              </svg>
+            </button>
+            <h1 class="text-lg font-semibold">发布活动</h1>
+            <button id="publishSubmitBtn" onclick="submitActivity()" class="px-5 py-2 bg-gray-900 text-white text-sm font-medium rounded-full hover:bg-gray-800 transition-colors">发布</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="container mx-auto px-4 sm:px-6 py-6 max-w-lg">
+        <div class="mb-6">
+          <label class="block text-sm font-medium mb-2">活动标题</label>
+          <input type="text" id="publishTitle" maxlength="30" placeholder="给活动起个吸引人的标题"
+            class="w-full px-4 py-3 bg-gray-50 rounded-2xl text-base focus:outline-none focus:ring-2 focus:ring-gray-200 focus:bg-white transition-all">
+        </div>
+
+        <div class="grid grid-cols-2 gap-4 mb-6">
+          <div>
+            <label class="block text-sm font-medium mb-2">活动类型</label>
+            <select id="publishCategory" class="w-full px-4 py-3 bg-gray-50 rounded-2xl text-base focus:outline-none focus:ring-2 focus:ring-gray-200 focus:bg-white transition-all appearance-none cursor-pointer">
+              <option value="SPORTS">运动健身</option>
+              <option value="LEISURE">休闲娱乐</option>
+              <option value="OUTDOOR">户外旅行</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-2">城市</label>
+            <select id="publishCity" class="w-full px-4 py-3 bg-gray-50 rounded-2xl text-base focus:outline-none focus:ring-2 focus:ring-gray-200 focus:bg-white transition-all appearance-none cursor-pointer">
+              <option value="北京">北京</option>
+              <option value="上海">上海</option>
+              <option value="广州">广州</option>
+              <option value="深圳">深圳</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="mb-6">
+          <label class="block text-sm font-medium mb-2">活动地点</label>
+          <input type="text" id="publishLocation" placeholder="例如：朝阳体育馆、星巴克..."
+            class="w-full px-4 py-3 bg-gray-50 rounded-2xl text-base focus:outline-none focus:ring-2 focus:ring-gray-200 focus:bg-white transition-all">
+        </div>
+
+        <div class="grid grid-cols-2 gap-4 mb-6">
+          <div>
+            <label class="block text-sm font-medium mb-2">活动日期</label>
+            <input type="date" id="publishDate" class="w-full px-4 py-3 bg-gray-50 rounded-2xl text-base focus:outline-none focus:ring-2 focus:ring-gray-200 focus:bg-white transition-all">
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-2">活动时间</label>
+            <input type="text" id="publishTime" placeholder="例如：14:00-16:00"
+              class="w-full px-4 py-3 bg-gray-50 rounded-2xl text-base focus:outline-none focus:ring-2 focus:ring-gray-200 focus:bg-white transition-all">
+          </div>
+        </div>
+
+        <div class="mb-6">
+          <label class="block text-sm font-medium mb-2">人数上限</label>
+          <div class="flex items-center gap-3">
+            <button onclick="adjustParticipants(-1)" class="w-10 h-10 bg-gray-100 rounded-xl flex items-center justify-center text-gray-600 hover:bg-gray-200 transition-colors">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"></path>
+              </svg>
+            </button>
+            <span id="participantsValue" class="text-2xl font-semibold w-16 text-center">4</span>
+            <button onclick="adjustParticipants(1)" class="w-10 h-10 bg-gray-100 rounded-xl flex items-center justify-center text-gray-600 hover:bg-gray-200 transition-colors">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="mb-6">
+          <label class="block text-sm font-medium mb-2">活动描述</label>
+          <textarea id="publishDescription" rows="4" maxlength="120" placeholder="描述一下你的活动，让更多人想参加..."
+            class="w-full px-4 py-3 bg-gray-50 rounded-2xl text-base focus:outline-none focus:ring-2 focus:ring-gray-200 focus:bg-white transition-all resize-none"></textarea>
+        </div>
+
+        <div class="mb-6">
+          <label class="block text-sm font-medium mb-2">费用说明</label>
+          <input type="text" id="publishFee" placeholder="例如：免费、场地费AA制约20元/人"
+            class="w-full px-4 py-3 bg-gray-50 rounded-2xl text-base focus:outline-none focus:ring-2 focus:ring-gray-200 focus:bg-white transition-all">
+        </div>
+
+        <div class="mb-6">
+          <label class="block text-sm font-medium mb-2">活动封面</label>
+          <div class="grid grid-cols-3 gap-3">
+            <div onclick="selectImage(0)" class="publish-option relative rounded-2xl overflow-hidden cursor-pointer border-2 border-gray-900 transition-all">
+              <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=300&h=200&fit=crop&auto=format" alt="运动" class="w-full h-24 object-cover">
+              <div class="selected-indicator absolute top-2 right-2 w-6 h-6 bg-gray-900 rounded-full flex items-center justify-center">
+                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                </svg>
+              </div>
+            </div>
+            <div onclick="selectImage(1)" class="publish-option relative rounded-2xl overflow-hidden cursor-pointer border-2 border-transparent transition-all">
+              <img src="https://images.unsplash.com/photo-1508804185872-d7badad00f7d?w=300&h=200&fit=crop&auto=format" alt="休闲" class="w-full h-24 object-cover">
+              <div class="selected-indicator absolute top-2 right-2 w-6 h-6 bg-gray-900 rounded-full flex items-center justify-center hidden">
+                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                </svg>
+              </div>
+            </div>
+            <div onclick="selectImage(2)" class="publish-option relative rounded-2xl overflow-hidden cursor-pointer border-2 border-transparent transition-all">
+              <img src="https://images.unsplash.com/photo-1551632811-561732d1e306?w=300&h=200&fit=crop&auto=format" alt="户外" class="w-full h-24 object-cover">
+              <div class="selected-indicator absolute top-2 right-2 w-6 h-6 bg-gray-900 rounded-full flex items-center justify-center hidden">
+                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-gray-50 rounded-2xl p-4 text-sm text-gray-500">
+          <p>提示：如果你已经配置了 Supabase 匿名 key，发布会同时写入远程数据库；否则会自动走本地 demo 模式。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 z-30">
+    <div class="container mx-auto px-4">
+      <div class="flex items-center justify-around py-3">
+        <button id="navHome" onclick="switchPage('home')" class="flex flex-col items-center gap-1 text-gray-900">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0h6"></path>
+          </svg>
+          <span class="text-xs">首页</span>
+        </button>
+        <button class="flex flex-col items-center gap-1 text-gray-400">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+          </svg>
+          <span class="text-xs">发现</span>
+        </button>
+        <button class="flex flex-col items-center gap-1 text-gray-400" onclick="openPublishModal()">
+          <div class="w-12 h-12 -mt-6 bg-gray-900 rounded-full flex items-center justify-center shadow-lg hover:bg-gray-800 transition-colors">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+            </svg>
+          </div>
+          <span class="text-xs -mt-1">发布</span>
+        </button>
+        <button class="flex flex-col items-center gap-1 text-gray-400">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
+          </svg>
+          <span class="text-xs">消息</span>
+        </button>
+        <button id="navMy" onclick="switchPage('my')" class="flex flex-col items-center gap-1 text-gray-400">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+          </svg>
+          <span class="text-xs">我的</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+<script>
+  // ========== Supabase 配置 ==========
+  // 把下面 anon key 填上后，会尝试远程读写；空着就自动使用本地 demo 模式。
+  const SUPABASE_URL = 'https://ymshpplvuimawjgomiax.supabase.co';
+  const SUPABASE_ANON_KEY = ''; // 例如：'sb_publishable_xxx'
+  const supabaseClient = (window.supabase && SUPABASE_ANON_KEY)
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+    : null;
+
+  // ========== 默认活动 ==========
+  const defaultActivities = [
+    {
+      id: '1',
+      title: '周末羽毛球局',
+      type: '双打组队',
+      category: 'SPORTS',
+      city: '北京',
+      location: '朝阳体育馆',
+      dateDisplay: '2026-04-06',
+      time: '14:00-16:00',
+      maxParticipants: 4,
+      currentParticipants: 2,
+      participants: ['阿乐', '小周'],
+      description: '适合新手和轻度爱好者，打球后可以一起吃饭聊天。',
+      fee: '场地费AA制，约35元/人',
+      image: 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=600&h=400&fit=crop&auto=format',
+      featured: true,
+      createdByMe: false
+    },
+    {
+      id: '2',
+      title: '桌游新手局',
+      type: '轻松社交',
+      category: 'LEISURE',
+      city: '上海',
+      location: '静安咖啡馆',
+      dateDisplay: '2026-04-08',
+      time: '19:00-21:30',
+      maxParticipants: 6,
+      currentParticipants: 3,
+      participants: ['阿青', 'Mia', '小郭'],
+      description: '玩一些轻度桌游，不会也没关系，主打轻松破冰。',
+      fee: '人均消费约40元',
+      image: 'https://images.unsplash.com/photo-1508804185872-d7badad00f7d?w=600&h=400&fit=crop&auto=format',
+      featured: true,
+      createdByMe: false
+    },
+    {
+      id: '3',
+      title: '城市徒步计划',
+      type: '周末散心',
+      category: 'OUTDOOR',
+      city: '深圳',
+      location: '深圳湾公园',
+      dateDisplay: '2026-04-12',
+      time: '16:00-19:00',
+      maxParticipants: 8,
+      currentParticipants: 5,
+      participants: ['阿秋', 'Luna', 'Henry', '阿哲', '小米'],
+      description: '沿海边慢走拍照，路线轻松，欢迎带朋友一起来。',
+      fee: '免费',
+      image: 'https://images.unsplash.com/photo-1551632811-561732d1e306?w=600&h=400&fit=crop&auto=format',
+      featured: true,
+      createdByMe: false
+    }
+  ];
+
+  const publishImages = [
+    'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=600&h=400&fit=crop&auto=format',
+    'https://images.unsplash.com/photo-1508804185872-d7badad00f7d?w=600&h=400&fit=crop&auto=format',
+    'https://images.unsplash.com/photo-1551632811-561732d1e306?w=600&h=400&fit=crop&auto=format'
+  ];
+
+  const STORAGE_KEYS = {
+    ACTIVITIES: 'dazi_activities',
+    APPLIED: 'dazi_applied',
+    PUBLISHED: 'dazi_published'
+  };
+
+  let activities = [];
+  let appliedActivities = [];
+  let publishedActivities = [];
+  let currentCategory = '';
+  let currentActivityId = null;
+  let currentPage = 'home';
+  let currentMyTab = 'applied';
+  let selectedImageIndex = 0;
+
+  function normalizeActivityId(id) {
+    return id === undefined || id === null ? '' : String(id);
+  }
+
+  function sameActivityId(left, right) {
+    return normalizeActivityId(left) === normalizeActivityId(right);
+  }
+
+  function toInlineId(id) {
+    return JSON.stringify(normalizeActivityId(id));
+  }
+
+  function normalizeActivity(activity = {}) {
+    const id = normalizeActivityId(activity.id);
+    const dateValue = activity.dateDisplay || activity.date_display || activity.date || '';
+    const maxParticipants = Number(activity.maxParticipants ?? activity.max_participants ?? 0);
+    const currentParticipants = Number(activity.currentParticipants ?? activity.current_participants ?? 0);
+    const participants = Array.isArray(activity.participants) ? [...activity.participants] : [];
+    const isMine = publishedActivities.some(savedId => sameActivityId(savedId, id));
+    const isApplied = appliedActivities.some(savedId => sameActivityId(savedId, id));
+
+    if ((isMine || isApplied) && !participants.includes('我')) {
+      participants.unshift('我');
+    }
+
+    return {
+      id,
+      title: activity.title || '',
+      type: activity.type || '',
+      category: activity.category || '',
+      city: activity.city || '',
+      location: activity.location || '',
+      dateDisplay: dateValue,
+      time: activity.time || '',
+      maxParticipants,
+      currentParticipants,
+      description: activity.description || '',
+      fee: activity.fee || '',
+      image: activity.image || activity.image_url || publishImages[0],
+      featured: Boolean(activity.featured),
+      participants,
+      createdByMe: Boolean(activity.createdByMe || activity.created_by_me || isMine)
+    };
+  }
+
+  function normalizeActivities(list) {
+    return Array.isArray(list) ? list.map(normalizeActivity) : [];
+  }
+
+  function saveToLocalStorage() {
+    localStorage.setItem(STORAGE_KEYS.ACTIVITIES, JSON.stringify(normalizeActivities(activities)));
+    localStorage.setItem(STORAGE_KEYS.APPLIED, JSON.stringify([...new Set(appliedActivities.map(normalizeActivityId))]));
+    localStorage.setItem(STORAGE_KEYS.PUBLISHED, JSON.stringify([...new Set(publishedActivities.map(normalizeActivityId))]));
+  }
+
+  function loadFromLocalStorage() {
+    try {
+      const savedActivities = JSON.parse(localStorage.getItem(STORAGE_KEYS.ACTIVITIES) || 'null');
+      const savedApplied = JSON.parse(localStorage.getItem(STORAGE_KEYS.APPLIED) || '[]');
+      const savedPublished = JSON.parse(localStorage.getItem(STORAGE_KEYS.PUBLISHED) || '[]');
+
+      return {
+        activities: savedActivities ? normalizeActivities(savedActivities) : normalizeActivities(defaultActivities),
+        appliedActivities: Array.isArray(savedApplied) ? savedApplied.map(normalizeActivityId) : [],
+        publishedActivities: Array.isArray(savedPublished) ? savedPublished.map(normalizeActivityId) : []
+      };
+    } catch (error) {
+      console.error('从 localStorage 读取失败:', error);
+      return {
+        activities: normalizeActivities(defaultActivities),
+        appliedActivities: [],
+        publishedActivities: []
+      };
+    }
+  }
+
+  async function fetchActivitiesFromSupabase() {
+    if (!supabaseClient) return null;
+    const { data, error } = await supabaseClient.from('activities').select('*').order('created_at', { ascending: false });
+    if (error) {
+      console.warn('Supabase 读取失败，切回本地模式:', error.message);
+      return null;
+    }
+    return normalizeActivities(data);
+  }
+
+  async function init() {
+    const localData = loadFromLocalStorage();
+    appliedActivities = localData.appliedActivities;
+    publishedActivities = localData.publishedActivities;
+    activities = localData.activities;
+
+    const remoteActivities = await fetchActivitiesFromSupabase();
+    if (remoteActivities && remoteActivities.length) {
+      activities = mergeActivities(remoteActivities, localData.activities);
+      saveToLocalStorage();
+    }
+
+    renderFeaturedActivities();
+    filterActivities();
+    renderMyActivities();
+    setCategory('');
+  }
+
+  function mergeActivities(primary, secondary) {
+    const merged = [];
+    const seen = new Set();
+
+    [...primary, ...secondary].forEach(item => {
+      const normalized = normalizeActivity(item);
+      if (!seen.has(normalized.id)) {
+        seen.add(normalized.id);
+        merged.push(normalized);
+      }
+    });
+
+    return merged;
+  }
+
+  function showToast(message) {
+    const toast = document.getElementById('toast');
+    toast.textContent = message;
+    toast.classList.remove('hidden');
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => toast.classList.add('hidden'), 2500);
+  }
+
+  function switchPage(page) {
+    currentPage = page;
+    document.getElementById('homePage').classList.toggle('page-hidden', page !== 'home');
+    document.getElementById('myPage').classList.toggle('page-hidden', page !== 'my');
+
+    document.getElementById('navHome').className = 'flex flex-col items-center gap-1 ' + (page === 'home' ? 'text-gray-900' : 'text-gray-400');
+    document.getElementById('navMy').className = 'flex flex-col items-center gap-1 ' + (page === 'my' ? 'text-gray-900' : 'text-gray-400');
+
+    if (page === 'my') renderMyActivities();
+  }
+
+  function setCategory(category) {
+    currentCategory = category;
+    document.querySelectorAll('.category-btn').forEach(btn => {
+      btn.className = 'category-btn px-5 py-2.5 text-sm font-medium rounded-full whitespace-nowrap bg-gray-100 text-gray-600';
+    });
+    const targetId = category ? `cat-${category.toLowerCase()}` : 'cat-all';
+    const active = document.getElementById(targetId);
+    if (active) active.className = 'category-btn px-5 py-2.5 text-sm font-medium rounded-full whitespace-nowrap bg-gray-900 text-white';
+    filterActivities();
+  }
+
+  function resetFilters() {
+    document.getElementById('searchInput').value = '';
+    setCategory('');
+  }
+
+  function filterActivities() {
+    const query = document.getElementById('searchInput').value.trim().toLowerCase();
+    let filtered = normalizeActivities(activities);
+
+    if (currentCategory) filtered = filtered.filter(a => a.category === currentCategory);
+    if (query) {
+      filtered = filtered.filter(a =>
+        a.title.toLowerCase().includes(query) ||
+        a.type.toLowerCase().includes(query) ||
+        a.location.toLowerCase().includes(query) ||
+        a.city.toLowerCase().includes(query)
+      );
+    }
+
+    renderActivities(filtered);
+  }
+
+  function getBadge(activity) {
+    const isMine = publishedActivities.some(id => sameActivityId(id, activity.id)) || activity.createdByMe;
+    const isApplied = appliedActivities.some(id => sameActivityId(id, activity.id));
+    const ratio = activity.maxParticipants ? activity.currentParticipants / activity.maxParticipants : 0;
+
+    if (isMine) return { text: '我发布的', cls: 'bg-purple-600' };
+    if (isApplied) return { text: '已报名', cls: 'bg-blue-600' };
+    if (ratio >= 1) return { text: '已满员', cls: 'bg-gray-500' };
+    if (ratio >= 0.8) return { text: '即将满员', cls: 'bg-orange-500' };
+    return { text: '招募中', cls: 'bg-green-500' };
+  }
+
+  function renderFeaturedActivities() {
+    const list = normalizeActivities(activities).filter(a => a.featured).slice(0, 6);
+    const container = document.getElementById('featuredList');
+    container.innerHTML = list.map(activity => {
+      const badge = getBadge(activity);
+      return `
+        <button type="button" onclick='showDetail(${toInlineId(activity.id)})' class="activity-card shrink-0 relative w-[300px] h-[190px] rounded-3xl overflow-hidden text-left">
+          <img src="${activity.image}" alt="${escapeHtml(activity.title)}" class="card-img w-full h-full object-cover">
+          <div class="absolute inset-0 card-overlay"></div>
+          <div class="absolute top-3 left-3 ${badge.cls} px-2.5 py-1 rounded-full text-xs font-medium text-white">${badge.text}</div>
+          <div class="absolute bottom-0 left-0 right-0 p-4">
+            <h3 class="text-white text-xl font-semibold mb-1">${escapeHtml(activity.title)}</h3>
+            <p class="text-white/90 text-sm">${escapeHtml(activity.city)} · ${escapeHtml(activity.dateDisplay)}</p>
+          </div>
+        </button>
+      `;
+    }).join('');
+  }
+
+  function renderActivities(list) {
+    const safeList = normalizeActivities(list);
+    const container = document.getElementById('activityList');
+    const emptyState = document.getElementById('emptyState');
+    document.getElementById('activityCount').textContent = `${safeList.length}个活动`;
+
+    if (!safeList.length) {
+      container.innerHTML = '';
+      emptyState.classList.remove('hidden');
+      return;
+    }
+
+    emptyState.classList.add('hidden');
+    container.innerHTML = safeList.map(activity => {
+      const badge = getBadge(activity);
+      return `
+        <div class="activity-card cursor-pointer rounded-3xl overflow-hidden bg-white shadow-sm hover:shadow-xl" onclick='showDetail(${toInlineId(activity.id)})'>
+          <div class="relative h-52 overflow-hidden">
+            <img src="${activity.image}" alt="${escapeHtml(activity.title)}" class="card-img w-full h-full object-cover">
+            <div class="absolute inset-0 card-overlay"></div>
+            <div class="absolute top-3 right-3 ${badge.cls} px-2.5 py-1 rounded-full text-xs font-medium text-white">${badge.text}</div>
+            <div class="absolute bottom-0 left-0 right-0 p-4">
+              <h3 class="text-white font-semibold text-lg mb-2 line-clamp-1">${escapeHtml(activity.title)}</h3>
+              <div class="flex items-center gap-3 text-white/90 text-sm">
+                <span>${escapeHtml(activity.city)}</span>
+                <span>${escapeHtml(activity.dateDisplay)}</span>
+              </div>
+            </div>
+          </div>
+          <div class="p-4 flex items-center justify-between border-t border-gray-100">
+            <div class="flex items-center">
+              <div class="flex -space-x-2">
+                ${activity.participants.slice(0, 3).map(p =>
+                  `<div class="w-8 h-8 rounded-full bg-gradient-to-br from-gray-200 to-gray-300 border-2 border-white flex items-center justify-center text-xs font-medium text-gray-600">${escapeHtml(p[0] || '友')}</div>`
+                ).join('')}
+              </div>
+              <span class="ml-2 text-sm text-gray-500">${activity.currentParticipants}/${activity.maxParticipants}</span>
+            </div>
+            <button type="button" onclick='event.stopPropagation(); showDetail(${toInlineId(activity.id)})' class="bg-gray-900 text-white hover:bg-gray-800 px-4 py-2 rounded-xl text-sm font-medium transition-all">查看详情</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function setMyTab(tab) {
+    currentMyTab = tab;
+    document.getElementById('myTabApplied').className = 'px-4 py-2 rounded-full text-sm font-medium ' + (tab === 'applied' ? 'bg-gray-900 text-white' : 'text-gray-600');
+    document.getElementById('myTabPublished').className = 'px-4 py-2 rounded-full text-sm font-medium ' + (tab === 'published' ? 'bg-gray-900 text-white' : 'text-gray-600');
+    renderMyActivities();
+  }
+
+  function renderMyActivities() {
+    const container = document.querySelector('#myActivityList > div');
+    const emptyState = document.getElementById('myEmptyState');
+
+    const list = normalizeActivities(activities).filter(activity => {
+      const isMine = publishedActivities.some(id => sameActivityId(id, activity.id)) || activity.createdByMe;
+      const isApplied = appliedActivities.some(id => sameActivityId(id, activity.id));
+      return currentMyTab === 'published' ? isMine : (isApplied && !isMine);
+    });
+
+    if (!list.length) {
+      container.innerHTML = '';
+      emptyState.classList.remove('hidden');
+      return;
+    }
+
+    emptyState.classList.add('hidden');
+    container.innerHTML = list.map(activity => {
+      const isPublished = currentMyTab === 'published';
+      const badgeText = isPublished ? '我发布的' : '已报名';
+      const badgeCls = isPublished ? 'bg-purple-600' : 'bg-blue-600';
+      const actionButton = isPublished
+        ? `<button type="button" onclick='event.stopPropagation(); showDetail(${toInlineId(activity.id)})' class="bg-gray-900 text-white hover:bg-gray-800 px-4 py-2 rounded-xl text-sm font-medium transition-all">查看详情</button>`
+        : `<button type="button" onclick='event.stopPropagation(); cancelApply(${toInlineId(activity.id)})' class="bg-red-50 text-red-600 hover:bg-red-100 px-4 py-2 rounded-xl text-sm font-medium transition-all">取消报名</button>`;
+
+      return `
+        <div class="activity-card cursor-pointer rounded-3xl overflow-hidden bg-white shadow-sm hover:shadow-xl" onclick='showDetail(${toInlineId(activity.id)})'>
+          <div class="relative h-52 overflow-hidden">
+            <img src="${activity.image}" alt="${escapeHtml(activity.title)}" class="card-img w-full h-full object-cover">
+            <div class="absolute inset-0 card-overlay"></div>
+            <div class="absolute top-3 right-3 ${badgeCls} px-2.5 py-1 rounded-full text-xs font-medium text-white">${badgeText}</div>
+            <div class="absolute bottom-0 left-0 right-0 p-4">
+              <h3 class="text-white font-semibold text-lg mb-2">${escapeHtml(activity.title)}</h3>
+              <div class="flex items-center gap-3 text-white/90 text-sm">
+                <span>${escapeHtml(activity.city)}</span>
+                <span>${escapeHtml(activity.dateDisplay)}</span>
+              </div>
+            </div>
+          </div>
+          <div class="p-4 flex items-center justify-between border-t border-gray-100">
+            <div class="text-sm text-gray-500">${activity.currentParticipants}/${activity.maxParticipants}</div>
+            ${actionButton}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function showDetail(id) {
+    id = normalizeActivityId(id);
+    const activity = normalizeActivities(activities).find(a => sameActivityId(a.id, id));
+    if (!activity) return;
+
+    currentActivityId = id;
+    const isApplied = appliedActivities.some(savedId => sameActivityId(savedId, id));
+    const isMine = publishedActivities.some(savedId => sameActivityId(savedId, id)) || activity.createdByMe;
+    const ratio = activity.maxParticipants ? activity.currentParticipants / activity.maxParticipants : 0;
+
+    let statusText = '招募中';
+    let statusClass = 'bg-green-500';
+    if (isMine) {
+      statusText = '我发布的';
+      statusClass = 'bg-purple-600';
+    } else if (isApplied) {
+      statusText = '已报名';
+      statusClass = 'bg-blue-600';
+    } else if (ratio >= 1) {
+      statusText = '已满员';
+      statusClass = 'bg-gray-500';
+    } else if (ratio >= 0.8) {
+      statusText = '即将满员';
+      statusClass = 'bg-orange-500';
+    }
+
+    document.getElementById('modalImage').src = activity.image;
+    document.getElementById('modalTitle').textContent = activity.title;
+    document.getElementById('modalLocation').querySelector('span').textContent = `${activity.city} · ${activity.location}`;
+    document.getElementById('modalDate').textContent = activity.dateDisplay;
+    document.getElementById('modalTime').textContent = activity.time;
+    document.getElementById('modalParticipants').textContent = `${activity.currentParticipants}/${activity.maxParticipants}`;
+    document.getElementById('modalDescription').textContent = activity.description;
+    document.getElementById('modalFee').textContent = activity.fee || '免费';
+    document.getElementById('modalStatus').textContent = statusText;
+    document.getElementById('modalStatus').className = `absolute bottom-4 left-4 px-3 py-1.5 rounded-full text-xs font-medium text-white ${statusClass}`;
+    document.getElementById('modalParticipantCount').textContent = `(${activity.currentParticipants}人)`;
+
+    document.getElementById('modalParticipantsList').innerHTML = activity.participants.map(name =>
+      `<div class="w-10 h-10 rounded-full bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center text-sm font-medium text-gray-600">${escapeHtml(name[0] || '友')}</div>`
+    ).join('');
+
+    const btn = document.getElementById('modalApplyBtn');
+    if (isMine) {
+      btn.textContent = '这是我发布的活动';
+      btn.className = 'w-full py-4 rounded-2xl font-semibold bg-gray-100 text-gray-500 cursor-not-allowed';
+      btn.onclick = null;
+    } else if (isApplied) {
+      btn.textContent = '取消报名';
+      btn.className = 'w-full py-4 rounded-2xl font-semibold bg-red-50 text-red-600 hover:bg-red-100';
+      btn.onclick = cancelFromModal;
+    } else if (ratio >= 1) {
+      btn.textContent = '已满员';
+      btn.className = 'w-full py-4 rounded-2xl font-semibold bg-gray-100 text-gray-500 cursor-not-allowed';
+      btn.onclick = null;
+    } else {
+      btn.textContent = '立即报名';
+      btn.className = 'w-full py-4 rounded-2xl font-semibold bg-gray-900 text-white hover:bg-gray-800';
+      btn.onclick = applyFromModal;
+    }
+
+    document.getElementById('modal').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeModal() {
+    document.getElementById('modal').classList.add('hidden');
+    document.body.style.overflow = '';
+    currentActivityId = null;
+  }
+
+  function applyFromModal() {
+    if (currentActivityId) applyActivity(currentActivityId);
+  }
+
+  function cancelFromModal() {
+    if (currentActivityId) cancelApply(currentActivityId);
+  }
+
+  function applyActivity(id) {
+    id = normalizeActivityId(id);
+    const activity = activities.find(a => sameActivityId(a.id, id));
+    if (!activity) return;
+
+    const isMine = publishedActivities.some(savedId => sameActivityId(savedId, id)) || activity.createdByMe;
+    if (isMine) {
+      showToast('这是你自己发布的活动');
+      return;
+    }
+
+    if (appliedActivities.some(savedId => sameActivityId(savedId, id))) {
+      showToast('你已经报名过了');
+      return;
+    }
+
+    if (activity.currentParticipants >= activity.maxParticipants) {
+      showToast('活动已满员');
+      return;
+    }
+
+    appliedActivities.push(id);
+    if (!Array.isArray(activity.participants)) activity.participants = [];
+    if (!activity.participants.includes('我')) activity.participants.unshift('我');
+    activity.currentParticipants += 1;
+
+    saveToLocalStorage();
+    renderFeaturedActivities();
+    filterActivities();
+    renderMyActivities();
+    showDetail(id);
+    showToast('报名成功');
+  }
+
+  function cancelApply(id) {
+    id = normalizeActivityId(id);
+    const activity = activities.find(a => sameActivityId(a.id, id));
+    if (!activity) return;
+
+    const isMine = publishedActivities.some(savedId => sameActivityId(savedId, id)) || activity.createdByMe;
+    if (isMine) {
+      showDetail(id);
+      return;
+    }
+
+    appliedActivities = appliedActivities.filter(savedId => !sameActivityId(savedId, id));
+    if (!Array.isArray(activity.participants)) activity.participants = [];
+    const meIndex = activity.participants.indexOf('我');
+    if (meIndex > -1) activity.participants.splice(meIndex, 1);
+    activity.currentParticipants = Math.max(0, Number(activity.currentParticipants || 0) - 1);
+
+    saveToLocalStorage();
+    renderFeaturedActivities();
+    filterActivities();
+    renderMyActivities();
+
+    if (sameActivityId(currentActivityId, id)) showDetail(id);
+    showToast('已取消报名');
+  }
+
+  function openPublishModal() {
+    document.getElementById('publishModal').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    selectImage(0);
+    const dateInput = document.getElementById('publishDate');
+    const today = new Date().toISOString().split('T')[0];
+    dateInput.min = today;
+  }
+
+  function closePublishModal() {
+    document.getElementById('publishModal').classList.add('hidden');
+    document.body.style.overflow = '';
+    resetPublishForm();
+  }
+
+  function resetPublishForm() {
+    document.getElementById('publishTitle').value = '';
+    document.getElementById('publishCategory').value = 'SPORTS';
+    document.getElementById('publishCity').value = '北京';
+    document.getElementById('publishLocation').value = '';
+    document.getElementById('publishDate').value = '';
+    document.getElementById('publishTime').value = '';
+    document.getElementById('publishDescription').value = '';
+    document.getElementById('publishFee').value = '';
+    document.getElementById('participantsValue').textContent = '4';
+    selectImage(0);
+  }
+
+  function adjustParticipants(delta) {
+    const el = document.getElementById('participantsValue');
+    let value = parseInt(el.textContent, 10);
+    value = Math.max(2, Math.min(20, value + delta));
+    el.textContent = value;
+  }
+
+  function selectImage(index) {
+    selectedImageIndex = index;
+    document.querySelectorAll('.publish-option').forEach((opt, i) => {
+      const indicator = opt.querySelector('.selected-indicator');
+      if (i === index) {
+        opt.classList.remove('border-transparent');
+        opt.classList.add('border-gray-900');
+        indicator.classList.remove('hidden');
+      } else {
+        opt.classList.add('border-transparent');
+        opt.classList.remove('border-gray-900');
+        indicator.classList.add('hidden');
+      }
+    });
+  }
+
+  async function submitActivity() {
+    const submitBtn = document.getElementById('publishSubmitBtn');
+    if (submitBtn.disabled) return;
+    let debugStep = 'start';
+
+    try {
+      console.log('[submitActivity] start');
+      debugStep = 'read-form';
+      const title = document.getElementById('publishTitle').value.trim();
+      const category = document.getElementById('publishCategory').value;
+      const city = document.getElementById('publishCity').value;
+      const location = document.getElementById('publishLocation').value.trim();
+      const dateDisplay = document.getElementById('publishDate').value;
+      const time = document.getElementById('publishTime').value.trim();
+      const maxParticipants = parseInt(document.getElementById('participantsValue').textContent, 10);
+      const description = document.getElementById('publishDescription').value.trim();
+      const fee = document.getElementById('publishFee').value.trim() || '免费';
+      const safeSelectedImageIndex = Number.isInteger(selectedImageIndex) && publishImages[selectedImageIndex]
+        ? selectedImageIndex
+        : 0;
+
+      if (!title || !category || !city || !location || !dateDisplay || !time || !description || Number.isNaN(maxParticipants) || maxParticipants < 2) {
+        console.log('[submitActivity] validation-failed', { title, category, city, location, dateDisplay, time, maxParticipants, description });
+        showToast('请完整填写活动信息');
+        return;
+      }
+
+      debugStep = 'disable-button';
+      submitBtn.disabled = true;
+      submitBtn.textContent = '发布中...';
+      console.log('[submitActivity] button-disabled');
+
+      debugStep = 'build-activity';
+      const localId = crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
+
+      let activity = normalizeActivity({
+        id: localId,
+        title,
+        type: category === 'SPORTS' ? '运动组局' : category === 'LEISURE' ? '休闲社交' : '户外出行',
+        category,
+        city,
+        location,
+        dateDisplay,
+        time,
+        maxParticipants,
+        currentParticipants: 1,
+        participants: ['我'],
+        description,
+        fee,
+        image: publishImages[safeSelectedImageIndex] || publishImages[0],
+        featured: false,
+        createdByMe: true
+      });
+      console.log('[submitActivity] activity-built', activity);
+
+      if (supabaseClient) {
+        debugStep = 'supabase-insert';
+        const insertPayload = {
+          title: activity.title,
+          type: activity.type,
+          category: activity.category,
+          city: activity.city,
+          location: activity.location,
+          date_display: activity.dateDisplay,
+          time: activity.time,
+          max_participants: activity.maxParticipants,
+          current_participants: activity.currentParticipants,
+          participants: activity.participants,
+          description: activity.description,
+          fee: activity.fee,
+          image: activity.image,
+          featured: activity.featured,
+          created_by_me: true
+        };
+
+        try {
+          const { data, error } = await supabaseClient.from('activities').insert([insertPayload]).select().single();
+          if (error) {
+            console.error('[submitActivity] supabase-insert-failed', error);
+          } else if (data) {
+            activity = normalizeActivity(data);
+            activity.createdByMe = true;
+          }
+        } catch (error) {
+          console.error('[submitActivity] supabase-insert-error', error);
+        }
+      }
+
+      if (!Array.isArray(activities)) activities = normalizeActivities(activities);
+      if (!Array.isArray(activities)) activities = [];
+      if (!Array.isArray(publishedActivities)) publishedActivities = [];
+
+      debugStep = 'activities.unshift';
+      console.log('[submitActivity] before-activities-unshift', { lengthBefore: activities.length });
+      activities.unshift(activity);
+      console.log('[submitActivity] after-activities-unshift', { lengthAfter: activities.length });
+
+      debugStep = 'publishedActivities.unshift';
+      if (!publishedActivities.some(id => sameActivityId(id, activity.id))) publishedActivities.unshift(activity.id);
+      console.log('[submitActivity] after-publishedActivities-update', { publishedCount: publishedActivities.length });
+
+      debugStep = 'saveToLocalStorage';
+      console.log('[submitActivity] before-saveToLocalStorage');
+      saveToLocalStorage();
+      console.log('[submitActivity] after-saveToLocalStorage');
+
+      debugStep = 'renderFeaturedActivities';
+      console.log('[submitActivity] before-renderFeaturedActivities');
+      renderFeaturedActivities();
+      console.log('[submitActivity] after-renderFeaturedActivities');
+
+      debugStep = 'filterActivities';
+      console.log('[submitActivity] before-filterActivities');
+      filterActivities();
+      console.log('[submitActivity] after-filterActivities');
+
+      debugStep = 'renderMyActivities';
+      console.log('[submitActivity] before-renderMyActivities');
+      renderMyActivities();
+      console.log('[submitActivity] after-renderMyActivities');
+
+      debugStep = 'closePublishModal';
+      console.log('[submitActivity] before-closePublishModal');
+      closePublishModal();
+      console.log('[submitActivity] after-closePublishModal');
+
+      debugStep = 'switchPage(home)';
+      console.log('[submitActivity] before-switchPage-home');
+      switchPage('home');
+      console.log('[submitActivity] after-switchPage-home');
+
+      debugStep = 'showToast-success';
+      showToast('发布成功');
+      console.log('[submitActivity] done');
+    } catch (error) {
+      console.error('[submitActivity] failed-step=' + debugStep, error);
+      const errorMessage = error && error.message ? error.message : String(error);
+      showToast(errorMessage || '发布失败');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = '发布';
+    }
+  }
+
+  function resetData() {
+    if (!confirm('确定要重置所有数据吗？这将清除本地报名和发布记录。')) return;
+    localStorage.removeItem(STORAGE_KEYS.ACTIVITIES);
+    localStorage.removeItem(STORAGE_KEYS.APPLIED);
+    localStorage.removeItem(STORAGE_KEYS.PUBLISHED);
+
+    activities = normalizeActivities(defaultActivities);
+    appliedActivities = [];
+    publishedActivities = [];
+
+    renderFeaturedActivities();
+    filterActivities();
+    renderMyActivities();
+    closeModal();
+    closePublishModal();
+    showToast('数据已重置');
+  }
+
+  function escapeHtml(value) {
+    return String(value)
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#39;');
+  }
+
+  init();
+</script>
+</body>
+</html>

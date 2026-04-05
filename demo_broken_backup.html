@@ -1,0 +1,1485 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>鎵炬惌瀛?- 鍙戠幇绮惧僵娲诲姩</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+        }
+        /* 闅愯棌婊氬姩鏉′絾淇濈暀鍔熻兘 */
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* 鍗＄墖娓愬彉閬僵 */
+        .card-overlay {
+            background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.4) 40%, transparent 100%);
+        }
+        /* 鍔ㄧ敾 */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        @keyframes modalIn {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-out;
+        }
+        .slide-up {
+            animation: slideUp 0.4s ease-out;
+        }
+        .modal-content {
+            animation: modalIn 0.25s ease-out;
+        }
+        /* 鍗＄墖hover */
+        .activity-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .activity-card:hover {
+            transform: translateY(-6px);
+        }
+        .activity-card:hover .card-img {
+            transform: scale(1.05);
+        }
+        .card-img {
+            transition: transform 0.5s ease-out;
+        }
+        /* 椤甸潰鍒囨崲 */
+        .page-container {
+            transition: opacity 0.2s ease-in-out;
+        }
+        .page-hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body class="bg-white min-h-screen">
+
+    <!-- 椤堕儴瀵艰埅 -->
+    <nav class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-gray-100">
+        <div class="container mx-auto px-4 sm:px-6 py-3">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-full bg-gradient-to-br from-gray-700 to-gray-900 flex items-center justify-center text-white text-sm font-medium">
+                        JD
+                    </div>
+                    <div class="hidden sm:block">
+                        <p class="text-sm text-gray-900 font-medium">涓嬪崍濂?/p>
+                        <p class="text-xs text-gray-500">鍙戠幇浠婂ぉ鐨勭簿褰╂椿鍔?/p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button class="p-2 rounded-full hover:bg-gray-100 transition-colors">
+                        <svg class="w-5 h-5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                    </button>
+                    <button class="p-2 rounded-full hover:bg-gray-100 transition-colors relative">
+                        <svg class="w-5 h-5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
+                        </svg>
+                        <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full"></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 棣栭〉瀹瑰櫒 -->
+    <div id="homePage" class="page-container">
+    <!-- 鎼滅储鍖?-->
+    <div class="container mx-auto px-4 sm:px-6 py-4">
+        <div class="relative">
+            <svg class="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+            </svg>
+            <input type="text"
+                   id="searchInput"
+                   placeholder="鎼滅储娲诲姩銆佸湴鐐?.."
+                   onkeyup="filterActivities()"
+                   class="w-full pl-12 pr-4 py-3.5 bg-gray-50 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-gray-200 focus:bg-white transition-all">
+        </div>
+    </div>
+
+    <!-- 鍒嗙被鏍囩 -->
+    <div class="container mx-auto px-4 sm:px-6 pb-4">
+        <div class="flex gap-3 overflow-x-auto hide-scrollbar">
+            <button onclick="setCategory('')" id="cat-all"
+                    class="category-btn px-5 py-2.5 text-sm font-medium rounded-full whitespace-nowrap transition-all bg-gray-900 text-white">
+                鍏ㄩ儴
+            </button>
+            <button onclick="setCategory('SPORTS')" id="cat-sports"
+                    class="category-btn px-5 py-2.5 text-sm font-medium rounded-full whitespace-nowrap transition-all bg-gray-100 text-gray-600 hover:bg-gray-200">
+                杩愬姩鍋ヨ韩
+            </button>
+            <button onclick="setCategory('LEISURE')" id="cat-leisure"
+                    class="category-btn px-5 py-2.5 text-sm font-medium rounded-full whitespace-nowrap transition-all bg-gray-100 text-gray-600 hover:bg-gray-200">
+                浼戦棽濞变箰
+            </button>
+            <button onclick="setCategory('OUTDOOR')" id="cat-outdoor"
+                    class="category-btn px-5 py-2.5 text-sm font-medium rounded-full whitespace-nowrap transition-all bg-gray-100 text-gray-600 hover:bg-gray-200">
+                鎴峰鏃呰
+            </button>
+        </div>
+    </div>
+
+    <!-- 鎺ㄨ崘娲诲姩 -->
+    <div class="container mx-auto px-4 sm:px-6 pb-8">
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="text-lg font-semibold text-gray-900">鎺ㄨ崘娲诲姩</h2>
+            <button class="text-sm text-gray-500 hover:text-gray-900 transition-colors">鏌ョ湅鍏ㄩ儴</button>
+        </div>
+        <div id="featuredList" class="flex gap-4 overflow-x-auto hide-scrollbar pb-2">
+            <!-- 鎺ㄨ崘娲诲姩鍔ㄦ€佺敓鎴?-->
+        </div>
+    </div>
+
+    <!-- 鍏ㄩ儴娲诲姩鏍囬 -->
+    <div class="container mx-auto px-4 sm:px-6 pb-4">
+        <div class="flex items-center justify-between">
+            <h2 class="text-lg font-semibold text-gray-900">鍏ㄩ儴娲诲姩</h2>
+            <span id="activityCount" class="text-sm text-gray-500">8涓椿鍔?/span>
+        </div>
+    </div>
+
+    <!-- 娲诲姩鍒楄〃 -->
+    <div class="container mx-auto px-4 sm:px-6 pb-24">
+        <div id="activityList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+            <!-- 娲诲姩鍗＄墖鍔ㄦ€佺敓鎴?-->
+        </div>
+
+        <!-- 绌虹姸鎬?-->
+        <div id="emptyState" class="hidden text-center py-16">
+            <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-gray-100 flex items-center justify-center">
+                <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                </svg>
+            </div>
+            <p class="text-gray-500 mb-4">娌℃湁鎵惧埌绗﹀悎鏉′欢鐨勬椿鍔?/p>
+            <button onclick="resetFilters()" class="text-sm text-gray-900 font-medium hover:underline">娓呴櫎绛涢€?/button>
+        </div>
+    </div>
+    </div>
+
+    <!-- 鎴戠殑椤甸潰 -->
+    <div id="myPage" class="page-container page-hidden">
+        <!-- 鎴戠殑娲诲姩鏍囬 -->
+        <div class="container mx-auto px-4 sm:px-6 pt-20 pb-4">
+            <h1 class="text-2xl font-bold text-gray-900 mb-2">鎴戠殑娲诲姩</h1>
+            <p class="text-gray-500">鏌ョ湅鎮ㄥ凡鎶ュ悕鐨勬椿鍔?/p>
+        </div>
+
+        <!-- 鎴戠殑绌虹姸鎬?-->
+        <div id="myEmptyState" class="container mx-auto px-4 sm:px-6 py-16">
+            <div class="text-center">
+                <div class="w-20 h-20 mx-auto mb-4 rounded-full bg-gray-100 flex items-center justify-center">
+                    <svg class="w-10 h-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
+                    </svg>
+                </div>
+                <p class="text-gray-500 mb-6">鏆傛棤宸叉姤鍚嶆椿鍔?/p>
+                <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                    <button onclick="switchPage('home')" class="px-6 py-3 bg-gray-900 text-white font-medium rounded-full hover:bg-gray-800 transition-colors">
+                        鍘婚€涢€?                    </button>
+                    <button onclick="resetData()" class="px-6 py-3 bg-gray-100 text-gray-600 font-medium rounded-full hover:bg-gray-200 transition-colors">
+                        閲嶇疆鏁版嵁
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 鎴戠殑娲诲姩鍒楄〃 -->
+        <div id="myActivityList" class="container mx-auto px-4 sm:px-6 pb-24">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                <!-- 娲诲姩鍗＄墖鍔ㄦ€佺敓鎴?-->
+            </div>
+        </div>
+    </div>
+
+    <!-- 鍙戝竷娲诲姩椤甸潰 -->
+
+    <!-- 璇︽儏寮圭獥 -->
+    <div id="modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal()"></div>
+        <div class="modal-content relative bg-white w-full sm:max-w-lg sm:rounded-3xl sm:max-h-[85vh] overflow-hidden shadow-2xl">
+            <div class="relative h-64 overflow-hidden">
+                <img id="modalImage" src="" alt="" class="w-full h-full object-cover">
+                <div class="absolute inset-0 card-overlay"></div>
+                <button onclick="closeModal()" class="absolute top-4 right-4 w-10 h-10 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center shadow-lg hover:bg-white transition-all">
+                    <svg class="w-5 h-5 text-gray-900" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+                <div id="modalStatus" class="absolute bottom-4 left-4 px-3 py-1.5 rounded-full text-xs font-medium text-white">
+                </div>
+            </div>
+            <div class="p-6">
+                <div class="flex items-start justify-between mb-4">
+                    <div>
+                        <h2 id="modalTitle" class="text-xl font-bold text-gray-900 mb-2"></h2>
+                        <p id="modalLocation" class="text-sm text-gray-600 flex items-center gap-1.5">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                            </svg>
+                            <span></span>
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-1.5 bg-gray-100 rounded-full px-3 py-1.5">
+                        <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                        </svg>
+                        <span id="modalParticipants" class="text-sm font-medium text-gray-900"></span>
+                    </div>
+                </div>
+
+                <div class="flex gap-3 mb-5">
+                    <div class="flex items-center gap-2 text-sm text-gray-600">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                        </svg>
+                        <span id="modalDate"></span>
+                    </div>
+                    <div class="flex items-center gap-2 text-sm text-gray-600">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <span id="modalTime"></span>
+                    </div>
+                </div>
+
+                <div class="mb-5">
+                    <h3 class="text-sm font-medium text-gray-900 mb-2">娲诲姩鎻忚堪</h3>
+                    <p id="modalDescription" class="text-sm text-gray-600 leading-relaxed"></p>
+                </div>
+
+                <div class="bg-gray-50 rounded-2xl p-4 mb-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-medium text-gray-900">宸叉姤鍚?/h3>
+                        <span id="modalParticipantCount" class="text-xs text-gray-500"></span>
+                    </div>
+                    <div id="modalParticipantsList" class="flex flex-wrap gap-2"></div>
+                </div>
+
+                <div class="mb-5">
+                    <h3 class="text-sm font-medium text-gray-900 mb-2">璐圭敤璇存槑</h3>
+                    <p id="modalFee" class="text-sm text-gray-600"></p>
+                </div>
+
+                <button id="modalApplyBtn" onclick="applyFromModal()"
+                        class="w-full py-4 rounded-2xl font-semibold transition-all duration-200">
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast 鎻愮ず -->
+    <div id="toast" class="hidden fixed bottom-24 sm:bottom-8 left-1/2 -translate-x-1/2 px-5 py-3 bg-gray-900 text-white text-sm rounded-full shadow-lg z-50 fade-in">
+    </div>
+
+    <!-- 鍙戝竷娲诲姩椤甸潰 -->
+    <div id="publishModal" class="hidden fixed inset-0 z-50 bg-white">
+        <div class="h-full overflow-y-auto">
+            <!-- 椤堕儴瀵艰埅鏍?-->
+            <div class="sticky top-0 z-10 bg-white/95 backdrop-blur-md border-b border-gray-100">
+                <div class="container mx-auto px-4 sm:px-6 py-4">
+                    <div class="flex items-center justify-between">
+                        <button onclick="closePublishModal()" class="p-2 -ml-2 rounded-full hover:bg-gray-100 transition-colors">
+                            <svg class="w-6 h-6 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                        </button>
+                        <h1 class="text-lg font-semibold text-gray-900">鍙戝竷娲诲姩</h1>
+                        <button onclick="submitActivity()" class="px-5 py-2 bg-gray-900 text-white text-sm font-medium rounded-full hover:bg-gray-800 transition-colors">
+                            鍙戝竷
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 琛ㄥ崟鍐呭 -->
+            <div class="container mx-auto px-4 sm:px-6 py-6 max-w-lg">
+                <!-- 娲诲姩鏍囬 -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-900 mb-2">娲诲姩鏍囬</label>
+                    <input type="text"
+                           id="publishTitle"
+                           placeholder="缁欐椿鍔ㄨ捣涓惛寮曚汉鐨勬爣棰?
+                           class="w-full px-4 py-3 bg-gray-50 rounded-2xl text-base focus:outline-none focus:ring-2 focus:ring-gray-200 focus:bg-white transition-all">
+                </div>
+
+                <!-- 娲诲姩绫诲瀷鍜屽煄甯?-->
+                <div class="grid grid-cols-2 gap-4 mb-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-900 mb-2">娲诲姩绫诲瀷</label>
+                        <select id="publishCategory"
+                                class="w-full px-4 py-3 bg-gray-50 rounded-2xl text-base focus:outline-none focus:ring-2 focus:ring-gray-200 focus:bg-white transition-all appearance-none cursor-pointer">
+                            <option value="SPORTS">杩愬姩鍋ヨ韩</option>
+                            <option value="LEISURE">浼戦棽濞变箰</option>
+                            <option value="OUTDOOR">鎴峰鏃呰</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-900 mb-2">鍩庡競</label>
+                        <select id="publishCity"
+                                class="w-full px-4 py-3 bg-gray-50 rounded-2xl text-base focus:outline-none focus:ring-2 focus:ring-gray-200 focus:bg-white transition-all appearance-none cursor-pointer">
+                            <option value="鍖椾含">鍖椾含</option>
+                            <option value="涓婃捣">涓婃捣</option>
+                            <option value="骞垮窞">骞垮窞</option>
+                            <option value="娣卞湷">娣卞湷</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 鍦扮偣 -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-900 mb-2">娲诲姩鍦扮偣</label>
+                    <div class="relative">
+                        <svg class="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                        </svg>
+                        <input type="text"
+                               id="publishLocation"
+                               placeholder="渚嬪锛氭湞闃充綋鑲查銆佹槦宸村厠..."
+                               class="w-full pl-12 pr-4 py-3 bg-gray-50 rounded-2xl text-base focus:outline-none focus:ring-2 focus:ring-gray-200 focus:bg-white transition-all">
+                    </div>
+                </div>
+
+                <!-- 鏃ユ湡鍜屾椂闂?-->
+                <div class="grid grid-cols-2 gap-4 mb-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-900 mb-2">娲诲姩鏃ユ湡</label>
+                        <input type="date"
+                               id="publishDate"
+                               class="w-full px-4 py-3 bg-gray-50 rounded-2xl text-base focus:outline-none focus:ring-2 focus:ring-gray-200 focus:bg-white transition-all">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-900 mb-2">娲诲姩鏃堕棿</label>
+                        <input type="text"
+                               id="publishTime"
+                               placeholder="渚嬪锛?4:00-16:00"
+                               class="w-full px-4 py-3 bg-gray-50 rounded-2xl text-base focus:outline-none focus:ring-2 focus:ring-gray-200 focus:bg-white transition-all">
+                    </div>
+                </div>
+
+                <!-- 浜烘暟涓婇檺 -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-900 mb-2">浜烘暟涓婇檺</label>
+                    <div class="flex items-center gap-3">
+                        <button onclick="adjustParticipants(-1)" class="w-10 h-10 bg-gray-100 rounded-xl flex items-center justify-center text-gray-600 hover:bg-gray-200 transition-colors">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"></path>
+                            </svg>
+                        </button>
+                        <span id="participantsValue" class="text-2xl font-semibold text-gray-900 w-16 text-center">4</span>
+                        <button onclick="adjustParticipants(1)" class="w-10 h-10 bg-gray-100 rounded-xl flex items-center justify-center text-gray-600 hover:bg-gray-200 transition-colors">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 娲诲姩鎻忚堪 -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-900 mb-2">娲诲姩鎻忚堪</label>
+                    <textarea id="publishDescription"
+                              rows="4"
+                              placeholder="鎻忚堪涓€涓嬩綘鐨勬椿鍔紝璁╂洿澶氫汉鎯冲弬鍔?.."
+                              class="w-full px-4 py-3 bg-gray-50 rounded-2xl text-base focus:outline-none focus:ring-2 focus:ring-gray-200 focus:bg-white transition-all resize-none"></textarea>
+                </div>
+
+                <!-- 璐圭敤璇存槑 -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-900 mb-2">璐圭敤璇存槑</label>
+                    <input type="text"
+                           id="publishFee"
+                           placeholder="渚嬪锛氬厤璐广€佸満鍦拌垂AA鍒剁害20鍏?浜?
+                           class="w-full px-4 py-3 bg-gray-50 rounded-2xl text-base focus:outline-none focus:ring-2 focus:ring-gray-200 focus:bg-white transition-all">
+                </div>
+
+                <!-- 鍥剧墖閫夋嫨锛堥粯璁ら殢鏈哄浘锛?-->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-900 mb-2">娲诲姩灏侀潰</label>
+                    <div class="grid grid-cols-3 gap-3">
+                        <div onclick="selectImage(0)" class="publish-option relative rounded-2xl overflow-hidden cursor-pointer border-2 border-transparent hover:border-gray-300 transition-all">
+                            <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=300&h=200&fit=crop" alt="杩愬姩" class="w-full h-24 object-cover">
+                            <div class="selected-indicator absolute top-2 right-2 w-6 h-6 bg-gray-900 rounded-full flex items-center justify-center hidden">
+                                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                </svg>
+                            </div>
+                        </div>
+                        <div onclick="selectImage(1)" class="publish-option relative rounded-2xl overflow-hidden cursor-pointer border-2 border-transparent hover:border-gray-300 transition-all">
+                            <img src="https://images.unsplash.com/photo-1508804185872-d7badad00f7d?w=300&h=200&fit=crop" alt="浼戦棽" class="w-full h-24 object-cover">
+                            <div class="selected-indicator absolute top-2 right-2 w-6 h-6 bg-gray-900 rounded-full flex items-center justify-center hidden">
+                                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                </svg>
+                            </div>
+                        </div>
+                        <div onclick="selectImage(2)" class="publish-option relative rounded-2xl overflow-hidden cursor-pointer border-2 border-transparent hover:border-gray-300 transition-all">
+                            <img src="https://images.unsplash.com/photo-1551632811-561732d1e306?w=300&h=200&fit=crop" alt="鎴峰" class="w-full h-24 object-cover">
+                            <div class="selected-indicator absolute top-2 right-2 w-6 h-6 bg-gray-900 rounded-full flex items-center justify-center hidden">
+                                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 搴曢儴鎻愮ず -->
+                <div class="bg-gray-50 rounded-2xl p-4 text-sm text-gray-500">
+                    <p>馃挕 鎻愮ず锛氬彂甯冨悗浼氳嚜鍔ㄥ姞鍏ュ埌娲诲姩鍒楄〃涓紝鍏朵粬鐢ㄦ埛鍙互鐪嬪埌骞舵姤鍚嶅弬鍔犱綘鐨勬椿鍔ㄣ€?/p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 搴曢儴瀵艰埅 -->
+    <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 z-40">
+        <div class="container mx-auto px-4">
+            <div class="flex items-center justify-around py-3">
+                <button id="navHome" onclick="switchPage('home')" class="nav-btn flex flex-col items-center gap-1 text-gray-900">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+                    </svg>
+                    <span class="text-xs">棣栭〉</span>
+                </button>
+                <button id="navDiscover" class="nav-btn flex flex-col items-center gap-1 text-gray-400">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                    <span class="text-xs">鍙戠幇</span>
+                </button>
+                <button class="flex flex-col items-center gap-1 text-gray-400" onclick="openPublishModal()">
+                    <div class="w-12 h-12 -mt-6 bg-gray-900 rounded-full flex items-center justify-center shadow-lg hover:bg-gray-800 transition-colors">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                        </svg>
+                    </div>
+                    <span class="text-xs -mt-1">鍙戝竷</span>
+                </button>
+                <button id="navMessage" class="nav-btn flex flex-col items-center gap-1 text-gray-400">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
+                    </svg>
+                    <span class="text-xs">娑堟伅</span>
+                </button>
+                <button id="navMy" onclick="switchPage('my')" class="nav-btn flex flex-col items-center gap-1 text-gray-400">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                    </svg>
+                    <span class="text-xs">鎴戠殑</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <script>
+// 馃敟馃敟馃敟 Supabase 鍒濆鍖?const supabaseUrl = "https://ymshpplvuimawjgomiax.supabase.co";
+const supabaseKey = "sb_publishable_-cmwfAVazecOCzjo8OYJuQ_UXZ4UokA";
+
+const supabaseClient = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+// 馃敟 浠庢暟鎹簱鑾峰彇娲诲姩鏁版嵁
+async function fetchActivitiesFromDatabase() {
+  try {
+    console.log('寮€濮嬫煡璇?activities 琛?..');
+
+    const { data, error } = await supabaseClient
+      .from('activities')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    console.log('Supabase 杩斿洖 data:', data);
+    console.log('Supabase 杩斿洖 error:', error);
+
+    if (error) {
+      console.error('activities 琛ㄦ煡璇㈠け璐?);
+      console.error('error 瀵硅薄:', error);
+      console.error('message:', error.message);
+      console.error('details:', error.details);
+      console.error('hint:', error.hint);
+      console.error('code:', error.code);
+      return [];
+    }
+
+    if (!data || data.length === 0) {
+      console.warn('activities 琛ㄦ煡璇㈡垚鍔燂紝浣嗗綋鍓嶆病鏈夋暟鎹?);
+      return [];
+    }
+
+    console.log('activities 琛ㄦ煡璇㈡垚鍔燂紝鏁版嵁鏉℃暟:', data.length);
+
+    return normalizeActivities(data);
+  } catch (err) {
+    console.error('fetchActivitiesFromDatabase 鎹曡幏鍒板紓甯?', err);
+    return [];
+  }
+}
+
+// 馃敟 椤甸潰鍒濆鍖?async function initializeApp() {
+  try {
+    // 浠庢暟鎹簱鑾峰彇娲诲姩鏁版嵁
+    const activitiesData = await fetchActivitiesFromDatabase();
+
+    // 濡傛灉鏁版嵁搴撴病鏈夋暟鎹紝浣跨敤榛樿鏁版嵁
+    if (activitiesData.length === 0) {
+      console.log('鏁版嵁搴撴棤鏁版嵁锛屼娇鐢ㄩ粯璁ゆ暟鎹?);
+      return defaultActivities;
+    }
+
+    return activitiesData;
+  } catch (error) {
+    console.error('鍒濆鍖栧簲鐢ㄥけ璐?', error);
+    return defaultActivities;
+  }
+}
+
+// 椤甸潰鍔犺浇鏃跺垵濮嬪寲
+window.onload = async function() {
+  try {
+    // 1. 鍏堜粠鏁版嵁搴撹幏鍙栨椿鍔ㄦ暟鎹?    const dbActivities = await initializeApp();
+
+    // 2. 浠?localStorage 鍔犺浇鏁版嵁
+    const loaded = loadFromLocalStorage();
+
+    // 3. 鍚堝苟鏁版嵁锛氫紭鍏堜娇鐢?localStorage 涓殑鏁版嵁锛屽鏋滄病鏈夊垯浣跨敤鏁版嵁搴撴暟鎹?    publishedActivities = loaded.publishedActivities || [];
+    appliedActivities = loaded.appliedActivities || [];
+    activities = loaded.activities && loaded.activities.length > 0
+        ? normalizeActivities(loaded.activities)
+        : normalizeActivities(dbActivities);
+
+    if ((!loaded.activities || loaded.activities.length === 0) && activities.length > 0) {
+        saveToLocalStorage();
+    }
+
+    // 4. 娓叉煋椤甸潰
+    renderFeaturedActivities();
+    renderActivities(activities);
+  } catch (error) {
+    console.error('鍒濆鍖栧け璐?', error);
+    // 鍑洪敊鏃朵娇鐢ㄩ粯璁ゆ暟鎹?    activities = normalizeActivities(defaultActivities);
+    appliedActivities = [];
+    publishedActivities = [];
+    renderFeaturedActivities();
+    renderActivities(activities);
+  }
+};
+        // ==================== 榛樿妯℃嫙鏁版嵁 ====================
+        const defaultActivities = [
+            {
+                id: 1,
+                title: "鍛ㄦ湯缇芥瘺鐞冪害鐞?,
+                type: "缇芥瘺鐞?,
+                category: "SPORTS",
+                city: "鍖椾含",
+                location: "鏈濋槼浣撹偛棣?,
+                date: "4鏈?鏃?,
+                dateDisplay: "2024-04-06",
+                time: "14:00-16:00",
+                maxParticipants: 4,
+                currentParticipants: 2,
+                participants: ["灏忕帇", "灏忔潕"],
+                description: "鍛ㄦ湯绾︾窘姣涚悆锛屾按骞充笉闄愶紝鍦哄湴璐笰A鍒剁害20鍏?浜恒€傝嚜甯︾悆鎷嶆洿濂斤紝娌℃湁鐨勮瘽鍙互鍊熺敤銆?,
+                fee: "鍦哄湴璐笰A鍒讹紝绾?0鍏?浜?,
+                image: "https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=600&h=400&fit=crop",
+                featured: true
+            },
+            {
+                id: 2,
+                title: "鏁呭涓€鏃ユ父",
+                type: "鏂囧寲娓?,
+                category: "OUTDOOR",
+                city: "鍖椾含",
+                location: "鏁呭鍗氱墿闄?,
+                date: "4鏈?鏃?,
+                dateDisplay: "2024-04-07",
+                time: "09:00-17:00",
+                maxParticipants: 6,
+                currentParticipants: 4,
+                participants: ["闃挎槑", "灏忕孩", "灏忓紶", "灏忓垬"],
+                description: "涓€璧峰幓鏁呭閫涢€涳紝鎰熷彈鍘嗗彶鏂囧寲銆傞棬绁ㄨ嚜鐞嗭紝鍗堥涓€璧峰湪鏁呭椁愬巺鍚冦€?,
+                fee: "闂ㄧエ鑷悊",
+                image: "https://images.unsplash.com/photo-1508804185872-d7badad00f7d?w=600&h=400&fit=crop",
+                featured: true
+            },
+            {
+                id: 3,
+                title: "鍜栧暋涓嬪崍鑼?,
+                type: "鍜栧暋鑱婂ぉ",
+                category: "LEISURE",
+                city: "涓婃捣",
+                location: "鏄熷反鍏嬶紙鍗椾含瑗胯矾搴楋級",
+                date: "4鏈?鏃?,
+                dateDisplay: "2024-04-06",
+                time: "15:00-17:00",
+                maxParticipants: 4,
+                currentParticipants: 1,
+                participants: ["灏忔灄"],
+                description: "鎵句釜瀹夐潤鐨勫湴鏂瑰枬鏉挅鍟★紝鑱婅亰澶┿€傚悇鑷偣鍗曪紝璁よ瘑鏂版湅鍙嬶紒",
+                fee: "鍚勮嚜鐐瑰崟",
+                image: "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=600&h=400&fit=crop",
+                featured: true
+            },
+            {
+                id: 4,
+                title: "璺戞鏅ㄧ粌",
+                type: "澶滆窇",
+                category: "SPORTS",
+                city: "涓婃捣",
+                location: "涓栫邯鍏洯",
+                date: "4鏈?鏃?,
+                dateDisplay: "2024-04-07",
+                time: "19:00-20:30",
+                maxParticipants: 10,
+                currentParticipants: 5,
+                participants: ["闃挎澃", "灏忕編", "澶у己", "灏忚姵", "闃块緳"],
+                description: "涓€璧峰璺戦敾鐐艰韩浣擄紝閰嶉€?-7鍒嗛挓/鍏噷锛岄€傚悎鏈変竴瀹氳窇姝ュ熀纭€鐨勬湅鍙嬨€?,
+                fee: "鍏嶈垂",
+                image: "https://images.unsplash.com/photo-1571008887538-b36bb32f4571?w=600&h=400&fit=crop",
+                featured: false
+            },
+            {
+                id: 5,
+                title: "鍛ㄦ湯鐖北",
+                type: "棣欏北鐧诲北",
+                category: "OUTDOOR",
+                city: "鍖椾含",
+                location: "棣欏北鍏洯",
+                date: "4鏈?3鏃?,
+                dateDisplay: "2024-04-13",
+                time: "08:00-14:00",
+                maxParticipants: 8,
+                currentParticipants: 3,
+                participants: ["澶у北", "灏忔按", "闃垮嘲"],
+                description: "鏄ュぉ鐖北璧忚姳锛屽叏绋嬬害3灏忔椂銆傝嚜甯︽按鍜屽共绮紝娉ㄦ剰闃叉檼銆?,
+                fee: "闂ㄧエ鑷悊",
+                image: "https://images.unsplash.com/photo-1551632811-561732d1e306?w=600&h=400&fit=crop",
+                featured: false
+            },
+            {
+                id: 6,
+                title: "鐢靛奖涔嬪",
+                type: "鐪嬬數褰?,
+                category: "LEISURE",
+                city: "骞垮窞",
+                location: "姝ｄ匠褰卞煄",
+                date: "4鏈?鏃?,
+                dateDisplay: "2024-04-06",
+                time: "19:30-22:00",
+                maxParticipants: 4,
+                currentParticipants: 2,
+                participants: ["灏忓奖", "闃垮墽"],
+                description: "鏂颁笂鐨勭骞荤墖銆婃槦闄呯┛瓒娿€嬮噸鏄狅紝涓€璧峰幓鐪嬪惂锛?,
+                fee: "闂ㄧエAA鍒?,
+                image: "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=600&h=400&fit=crop",
+                featured: false
+            },
+            {
+                id: 7,
+                title: "缃戠悆瀵圭粌",
+                type: "缃戠悆",
+                category: "SPORTS",
+                city: "娣卞湷",
+                location: "婀剧晹缃戠悆鍦?,
+                date: "4鏈?鏃?,
+                dateDisplay: "2024-04-07",
+                time: "10:00-12:00",
+                maxParticipants: 4,
+                currentParticipants: 1,
+                participants: ["闃跨綉"],
+                description: "绾︿汉鎵撶綉鐞冿紝涓珮绾ф按骞虫渶濂斤紝鍒濆鑰呬篃鍙互鏉ョ粌涔犮€?,
+                fee: "鍦哄湴璐笰A鍒讹紝绾?0鍏?浜?,
+                image: "https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=600&h=400&fit=crop&auto=format",
+                featured: false
+            },
+            {
+                id: 8,
+                title: "娴疯竟鐑х儰",
+                type: "鐑х儰鑱氫細",
+                category: "OUTDOOR",
+                city: "娣卞湷",
+                location: "娣卞湷婀惧叕鍥?,
+                date: "4鏈?3鏃?,
+                dateDisplay: "2024-04-13",
+                time: "16:00-20:00",
+                maxParticipants: 10,
+                currentParticipants: 6,
+                participants: ["闃挎捣", "灏忕儰", "澶х儳", "灏忚仛", "闃跨編", "灏忔槑"],
+                description: "娴疯竟鐑х儰鑱氫細锛岃嚜甯﹂鏉愬拰宸ュ叿锛屼汉澶氭洿鐑椆锛?,
+                fee: "椋熸潗AA鍒?,
+                image: "https://images.unsplash.com/photo-1529543544277-ea0a51ce7b59?w=600&h=400&fit=crop",
+                featured: false
+            }
+        ];
+
+        // ==================== localStorage 鎸佷箙鍖?====================
+        const STORAGE_KEYS = {
+            ACTIVITIES: 'dazi_activities',
+            APPLIED: 'dazi_applied',
+            PUBLISHED: 'dazi_published'
+        };
+
+        // 淇濆瓨鏁版嵁鍒?localStorage
+        function normalizeActivity(activity = {}) {
+            const id = activity.id === undefined || activity.id === null ? '' : String(activity.id);
+            const dateValue = activity.dateDisplay || activity.date_display || activity.date || '';
+            const maxParticipants = Number(activity.maxParticipants ?? activity.max_participants ?? 0);
+            const currentParticipants = Number(activity.currentParticipants ?? activity.current_participants ?? 0);
+            const participants = Array.isArray(activity.participants) ? [...activity.participants] : [];
+            const isMine = publishedActivities.some(savedId => sameActivityId(savedId, id));
+            const isApplied = appliedActivities.some(savedId => sameActivityId(savedId, id));
+
+            if ((isMine || isApplied) && !participants.includes('\u6211')) {
+                participants.unshift('\u6211');
+            }
+
+            return {
+                id,
+                title: activity.title || '',
+                type: activity.type || '',
+                category: activity.category || '',
+                city: activity.city || '',
+                location: activity.location || '',
+                date: dateValue,
+                dateDisplay: dateValue,
+                time: activity.time || '',
+                maxParticipants,
+                currentParticipants,
+                description: activity.description || '',
+                fee: activity.fee || '',
+                image: activity.image || activity.image_url || '',
+                featured: Boolean(activity.featured),
+                participants,
+                createdByMe: Boolean(activity.createdByMe || activity.created_by_me || isMine)
+            };
+        }
+
+        function normalizeActivities(list) {
+            if (!Array.isArray(list)) return [];
+            return list.map(normalizeActivity);
+        }
+
+        function normalizeActivityId(id) {
+            return id === undefined || id === null ? '' : String(id);
+        }
+
+        function sameActivityId(left, right) {
+            return normalizeActivityId(left) === normalizeActivityId(right);
+        }
+
+        function toInlineId(id) {
+            return JSON.stringify(normalizeActivityId(id));
+        }
+
+        function saveToLocalStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.ACTIVITIES, JSON.stringify(normalizeActivities(activities)));
+                localStorage.setItem(STORAGE_KEYS.APPLIED, JSON.stringify([...new Set(appliedActivities)]));
+                localStorage.setItem(STORAGE_KEYS.PUBLISHED, JSON.stringify([...new Set(publishedActivities)]));
+            } catch (e) {
+                console.error('淇濆瓨鍒?localStorage 澶辫触:', e);
+            }
+        }
+
+        // 浠?localStorage 璇诲彇鏁版嵁
+        function loadFromLocalStorage() {
+            try {
+                const savedActivities = localStorage.getItem(STORAGE_KEYS.ACTIVITIES);
+                const savedApplied = localStorage.getItem(STORAGE_KEYS.APPLIED);
+                const savedPublished = localStorage.getItem(STORAGE_KEYS.PUBLISHED);
+
+                let loadedActivities = defaultActivities;
+                let loadedApplied = [];
+                let loadedPublished = [];
+
+                if (savedActivities) {
+                    loadedActivities = normalizeActivities(JSON.parse(savedActivities));
+                }
+
+                if (savedApplied) {
+                    loadedApplied = JSON.parse(savedApplied);
+                }
+
+                if (savedPublished) {
+                    loadedPublished = JSON.parse(savedPublished);
+                }
+
+                return {
+                    activities: loadedActivities,
+                    appliedActivities: Array.isArray(loadedApplied) ? loadedApplied : [],
+                    publishedActivities: Array.isArray(loadedPublished) ? loadedPublished : []
+                };
+            } catch (e) {
+                console.error('浠?localStorage 璇诲彇澶辫触:', e);
+                return { activities: normalizeActivities(defaultActivities), appliedActivities: [], publishedActivities: [] };
+            }
+        }
+
+        // ==================== 鏁版嵁鍒濆鍖?====================
+        let activities;
+        let appliedActivities = [];
+        let publishedActivities = [];
+        // 褰撳墠鍒嗙被
+        let currentCategory = '';
+        // 褰撳墠鏌ョ湅鐨勬椿鍔↖D
+        let currentActivityId = null;
+        // 褰撳墠椤甸潰
+        let currentPage = 'home';
+
+        // ==================== 鍒濆鍖?====================
+      
+
+        // ==================== 椤甸潰鍒囨崲 ====================
+        function switchPage(page) {
+            currentPage = page;
+            const homePage = document.getElementById('homePage');
+            const myPage = document.getElementById('myPage');
+            const navHome = document.getElementById('navHome');
+            const navMy = document.getElementById('navMy');
+
+            // 鏇存柊瀵艰埅鏍峰紡
+            if (page === 'home') {
+                navHome.classList.remove('text-gray-400');
+                navHome.classList.add('text-gray-900');
+                navMy.classList.remove('text-gray-900');
+                navMy.classList.add('text-gray-400');
+            } else {
+                navHome.classList.remove('text-gray-900');
+                navHome.classList.add('text-gray-400');
+                navMy.classList.remove('text-gray-400');
+                navMy.classList.add('text-gray-900');
+            }
+
+            // 鍒囨崲椤甸潰鏄剧ず
+            if (page === 'home') {
+                homePage.classList.remove('page-hidden');
+                myPage.classList.add('page-hidden');
+            } else {
+                homePage.classList.add('page-hidden');
+                myPage.classList.remove('page-hidden');
+                renderMyActivities();
+            }
+        }
+
+        // ==================== 娓叉煋鎴戠殑娲诲姩 ====================
+        function renderMyActivities() {
+            const container = document.getElementById('myActivityList');
+            const emptyState = document.getElementById('myEmptyState');
+
+            const myActivities = normalizeActivities(activities).map(activity => {
+                const isPublished = publishedActivities.some(id => sameActivityId(id, activity.id)) || activity.createdByMe;
+                const isApplied = appliedActivities.some(id => sameActivityId(id, activity.id));
+
+                if (isPublished) {
+                    return { ...activity, myActivityType: 'published' };
+                }
+
+                if (isApplied) {
+                    return { ...activity, myActivityType: 'applied' };
+                }
+
+                return null;
+            }).filter(Boolean);
+
+            if (myActivities.length === 0) {
+                container.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            container.innerHTML = myActivities.map((activity, index) => {
+                const isPublished = activity.myActivityType === 'published';
+                const badgeText = isPublished ? '我发布的' : '已报名';
+                const actionButton = isPublished
+                    ? `<button onclick='event.stopPropagation(); showDetail(${toInlineId(activity.id)})'
+                                    class="bg-gray-900 text-white hover:bg-gray-800 px-4 py-2 rounded-xl text-sm font-medium transition-all">
+                                查看详情
+                            </button>`
+                    : `<button onclick='event.stopPropagation(); cancelApply(${toInlineId(activity.id)})'
+                                    class="bg-red-50 text-red-600 hover:bg-red-100 px-4 py-2 rounded-xl text-sm font-medium transition-all">
+                                取消报名
+                            </button>`;
+
+                return `
+                    <div class="activity-card cursor-pointer rounded-3xl overflow-hidden bg-white shadow-sm hover:shadow-xl slide-up"
+                         style="animation-delay: ${index * 0.05}s"
+                         onclick='showDetail(${toInlineId(activity.id)})'>
+                        <div class="relative h-52 overflow-hidden">
+                            <img src="${activity.image}" alt="${activity.title}" class="card-img w-full h-full object-cover">
+                            <div class="absolute inset-0 card-overlay"></div>
+                            <div class="absolute top-3 right-3 bg-blue-600 backdrop-blur-sm px-2.5 py-1 rounded-full text-xs font-medium text-white">
+                                ${badgeText}
+                            </div>
+                            <div class="absolute bottom-0 left-0 right-0 p-4">
+                                <h3 class="text-white font-semibold text-lg mb-2 line-clamp-1">${activity.title}</h3>
+                                <div class="flex items-center gap-3 text-white/90 text-sm">
+                                    <span class="flex items-center gap-1">
+                                        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l4.95-4.95a7 7 0 11-9.9-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"></path>
+                                        </svg>
+                                        ${activity.city}
+                                    </span>
+                                    <span class="flex items-center gap-1">
+                                        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clip-rule="evenodd"></path>
+                                        </svg>
+                                        ${activity.dateDisplay || activity.date}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p-4 flex items-center justify-between border-t border-gray-100">
+                            <div class="flex items-center">
+                                <div class="flex -space-x-2">
+                                    ${activity.participants.slice(0, 3).map((p, i) =>
+                                        `<div class="w-8 h-8 rounded-full bg-gradient-to-br from-gray-200 to-gray-300 border-2 border-white flex items-center justify-center text-xs font-medium text-gray-600">${p[0]}</div>`
+                                    ).join('')}
+                                </div>
+                                <span class="ml-2 text-sm text-gray-500">${activity.currentParticipants}/${activity.maxParticipants}</span>
+                            </div>
+                            ${actionButton}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function cancelApply(id) {
+            id = normalizeActivityId(id);
+
+            if (publishedActivities.some(savedId => sameActivityId(savedId, id))) {
+                showDetail(id);
+                return;
+            }
+
+            const rawActivity = activities.find(a => sameActivityId(a.id, id));
+            if (!rawActivity) return;
+            const activity = rawActivity;
+            if (!Array.isArray(activity.participants)) {
+                activity.participants = [];
+            }
+            if (typeof activity.currentParticipants !== 'number') {
+                activity.currentParticipants = Number(activity.currentParticipants ?? activity.current_participants ?? 0);
+            }
+
+            // 浠庡凡鎶ュ悕鍒楄〃涓Щ闄?            const index = appliedActivities.findIndex(savedId => sameActivityId(savedId, id));
+            if (index > -1) {
+                appliedActivities.splice(index, 1);
+            }
+
+            // 鏇存柊娲诲姩鍙備笌鑰呮暟鎹?            const meIndex = activity.participants.indexOf('\u6211');
+            if (meIndex > -1) {
+                activity.participants.splice(meIndex, 1);
+                activity.currentParticipants--;
+            }
+
+            // 淇濆瓨鍒?localStorage
+            saveToLocalStorage();
+
+            // 鍒锋柊椤甸潰
+            renderMyActivities();
+            filterActivities();
+            renderFeaturedActivities();
+
+            showToast('宸插彇娑堟姤鍚?);
+
+            // 濡傛灉鍦ㄨ鎯呭脊绐椾腑锛屾洿鏂板脊绐楃姸鎬?            if (sameActivityId(currentActivityId, id)) {
+                closeModal();
+            }
+        }
+
+        // ==================== 娓叉煋鎺ㄨ崘娲诲姩 ====================
+        function renderFeaturedActivities() {
+            const container = document.getElementById('featuredList');
+            const featured = activities.filter(a => a.featured).slice(0, 5);
+
+            container.innerHTML = featured.map(activity => {
+                activity = normalizeActivity(activity);
+                const ratio = activity.currentParticipants / activity.maxParticipants;
+                const isApplied = (appliedActivities || []).some(id => sameActivityId(id, activity.id));
+
+                return `
+                    <div class="flex-shrink-0 w-64 activity-card cursor-pointer rounded-3xl overflow-hidden bg-white shadow-sm hover:shadow-xl"
+                         onclick='showDetail(${toInlineId(activity.id)})'>
+                        <div class="relative h-40 overflow-hidden">
+                            <img src="${activity.image}" alt="${activity.title}" class="card-img w-full h-full object-cover">
+                            <div class="absolute inset-0 card-overlay"></div>
+                            <div class="absolute bottom-3 left-3 right-3">
+                                <h3 class="text-white font-semibold text-base mb-1 line-clamp-1">${activity.title}</h3>
+                                <p class="text-white/80 text-xs">${activity.city} 路 ${activity.date}</p>
+                            </div>
+                            ${ratio >= 0.8 ? `
+                                <div class="absolute top-3 left-3 px-2.5 py-1 bg-white/90 backdrop-blur-sm rounded-full text-xs font-medium ${isApplied ? 'text-blue-600' : 'text-orange-600'}">
+                                    ${isApplied ? '宸叉姤鍚? : (ratio >= 1 ? '宸叉弧鍛? : '鍗冲皢婊″憳')}
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== 娓叉煋娲诲姩鍒楄〃 ====================
+        function renderActivities(data) {
+            const container = document.getElementById('activityList');
+            const emptyState = document.getElementById('emptyState');
+            const countEl = document.getElementById('activityCount');
+
+            if (!data || !Array.isArray(data) || data.length === 0) {
+                container.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                countEl.textContent = '0涓椿鍔?;
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            countEl.textContent = `${data.length}涓椿鍔╜;
+
+            container.innerHTML = data.map((activity, index) => {
+                // 纭繚娲诲姩瀵硅薄鏈夐粯璁ゅ€?                const safeActivity = normalizeActivity(activity);
+
+                const isApplied = (appliedActivities || []).some(id => sameActivityId(id, safeActivity.id));
+                const ratio = safeActivity.maxParticipants > 0 ? safeActivity.currentParticipants / safeActivity.maxParticipants : 0;
+
+                const statusText = isApplied ? '宸叉姤鍚? : (ratio >= 1 ? '宸叉弧鍛? : '鎷涘嫙涓?);
+                const statusClass = isApplied ? 'bg-blue-600' : (ratio >= 1 ? 'bg-gray-500' : 'bg-white');
+                const statusTextClass = isApplied ? 'text-blue-600' : 'text-gray-600';
+
+                // 纭繚鍙備笌鑰呮暟缁勬湁榛樿鍊?                const participants = safeActivity.participants || [];
+
+                return `
+                    <div class="activity-card cursor-pointer rounded-3xl overflow-hidden bg-white shadow-sm hover:shadow-xl slide-up"
+                         style="animation-delay: ${index * 0.05}s"
+                         onclick='showDetail(${toInlineId(safeActivity.id)})'>
+                        <div class="relative h-52 overflow-hidden">
+                            <img src="${safeActivity.image}" alt="${safeActivity.title}" class="card-img w-full h-full object-cover">
+                            <div class="absolute inset-0 card-overlay"></div>
+                            <div class="absolute top-3 right-3 ${statusClass} backdrop-blur-sm px-2.5 py-1 rounded-full text-xs font-medium ${isApplied ? 'text-white' : 'text-gray-900'}">
+                                ${statusText}
+                            </div>
+                            <div class="absolute bottom-0 left-0 right-0 p-4">
+                                <h3 class="text-white font-semibold text-lg mb-2 line-clamp-1">${safeActivity.title}</h3>
+                                <div class="flex items-center gap-3 text-white/90 text-sm">
+                                    <span class="flex items-center gap-1">
+                                        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l4.95-4.95a7 7 0 11-9.9-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"></path>
+                                        </svg>
+                                        ${safeActivity.city}
+                                    </span>
+                                    <span class="flex items-center gap-1">
+                                        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clip-rule="evenodd"></path>
+                                        </svg>
+                                        ${safeActivity.date}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p-4 flex items-center justify-between border-t border-gray-100">
+                            <div class="flex items-center">
+                                <div class="flex -space-x-2">
+                                    ${participants.slice(0, 3).map((p, i) =>
+                                        `<div class="w-8 h-8 rounded-full bg-gradient-to-br from-gray-200 to-gray-300 border-2 border-white flex items-center justify-center text-xs font-medium text-gray-600">${p[0]}</div>`
+                                    ).join('')}
+                                </div>
+                                <span class="ml-2 text-sm text-gray-500">${safeActivity.currentParticipants}/${safeActivity.maxParticipants}</span>
+                            </div>
+                            <button onclick='event.stopPropagation(); applyActivity(${toInlineId(safeActivity.id)})'
+                                    class="${isApplied ? 'bg-gray-200 text-gray-500 cursor-default' : 'bg-gray-900 text-white hover:bg-gray-800'} px-4 py-2 rounded-xl text-sm font-medium transition-all">
+                                ${isApplied ? '宸叉姤鍚? : (ratio >= 1 ? '宸叉弧鍛? : '鎶ュ悕')}
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== 鍒嗙被绛涢€?====================
+        function setCategory(category) {
+            currentCategory = category;
+
+            // 鏇存柊鎸夐挳鏍峰紡
+            const buttons = document.querySelectorAll('.category-btn');
+            buttons.forEach(btn => {
+                btn.classList.remove('bg-gray-900', 'text-white');
+                btn.classList.add('bg-gray-100', 'text-gray-600');
+            });
+
+            const activeBtn = category ? document.getElementById(`cat-${category.toLowerCase()}`) : document.getElementById('cat-all');
+            activeBtn.classList.remove('bg-gray-100', 'text-gray-600');
+            activeBtn.classList.add('bg-gray-900', 'text-white');
+
+            filterActivities();
+        }
+
+        // ==================== 绛涢€夊嚱鏁?====================
+        function filterActivities() {
+            const searchQuery = document.getElementById('searchInput').value.toLowerCase();
+
+            let filtered = activities;
+
+            if (currentCategory) {
+                filtered = filtered.filter(a => a.category === currentCategory);
+            }
+
+            if (searchQuery) {
+                filtered = filtered.filter(a =>
+                    a.title.toLowerCase().includes(searchQuery) ||
+                    a.type.toLowerCase().includes(searchQuery) ||
+                    a.location.toLowerCase().includes(searchQuery) ||
+                    a.city.toLowerCase().includes(searchQuery)
+                );
+            }
+
+            renderActivities(filtered);
+        }
+
+        // ==================== 閲嶇疆绛涢€?====================
+        function resetFilters() {
+            document.getElementById('searchInput').value = '';
+            setCategory('');
+        }
+
+        // ==================== 璇︽儏寮圭獥 ====================
+        function showDetail(id) {
+            id = normalizeActivityId(id);
+            const activity = activities.find(a => sameActivityId(a.id, id));
+            if (!activity) return;
+
+            currentActivityId = id;
+            const isApplied = appliedActivities.some(savedId => sameActivityId(savedId, id));
+            const ratio = activity.currentParticipants / activity.maxParticipants;
+
+            // 鐘舵€?            let statusText, statusClass;
+            if (isApplied) {
+                statusText = '宸叉姤鍚?;
+                statusClass = 'bg-blue-600';
+            } else if (ratio >= 1) {
+                statusText = '宸叉弧鍛?;
+                statusClass = 'bg-gray-500';
+            } else if (ratio >= 0.8) {
+                statusText = '鍗冲皢婊″憳';
+                statusClass = 'bg-orange-500';
+            } else {
+                statusText = '鎷涘嫙涓?;
+                statusClass = 'bg-green-500';
+            }
+
+            // 鏇存柊寮圭獥鍐呭
+            document.getElementById('modalImage').src = activity.image;
+            document.getElementById('modalStatus').textContent = statusText;
+            document.getElementById('modalStatus').className = `absolute bottom-4 left-4 px-3 py-1.5 rounded-full text-xs font-medium text-white ${statusClass}`;
+            document.getElementById('modalTitle').textContent = activity.title;
+            document.getElementById('modalLocation').querySelector('span').textContent = `${activity.city} 路 ${activity.location}`;
+            document.getElementById('modalDate').textContent = activity.dateDisplay || activity.date;
+            document.getElementById('modalTime').textContent = activity.time;
+            document.getElementById('modalParticipants').textContent = `${activity.currentParticipants}/${activity.maxParticipants}`;
+            document.getElementById('modalDescription').textContent = activity.description;
+            document.getElementById('modalFee').textContent = activity.fee;
+            document.getElementById('modalParticipantCount').textContent = `(${activity.currentParticipants}浜?`;
+
+            // 鍙備笌鑰呭垪琛?            const avatarsHtml = activity.participants.map((p, i) =>
+                `<div class="w-10 h-10 rounded-full bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center text-sm font-medium text-gray-600">${p[0]}</div>`
+            ).join('');
+            document.getElementById('modalParticipantsList').innerHTML = avatarsHtml;
+
+            // 鎸夐挳
+            const btn = document.getElementById('modalApplyBtn');
+            if (isApplied) {
+                btn.textContent = '宸叉姤鍚?;
+                btn.className = 'w-full py-4 rounded-2xl font-medium bg-gray-200 text-gray-500 cursor-default';
+            } else if (ratio >= 1) {
+                btn.textContent = '宸叉弧鍛?;
+                btn.className = 'w-full py-4 rounded-2xl font-medium bg-gray-200 text-gray-500 cursor-not-allowed';
+            } else {
+                btn.textContent = '绔嬪嵆鎶ュ悕';
+                btn.className = 'w-full py-4 rounded-2xl font-semibold bg-gray-900 text-white hover:bg-gray-800 transition-all duration-200';
+            }
+
+            document.getElementById('modal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.add('hidden');
+            document.body.style.overflow = '';
+            currentActivityId = null;
+        }
+
+        // ESC 鍏抽棴
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeModal();
+            }
+        });
+
+        // ==================== 鎶ュ悕鍔熻兘 ====================
+        function applyActivity(id) {
+            id = normalizeActivityId(id);
+            const activity = activities.find(a => sameActivityId(a.id, id));
+            if (!activity) return;
+
+            if (activity.currentParticipants >= activity.maxParticipants) {
+                showToast('璇ユ椿鍔ㄥ凡婊″憳');
+                return;
+            }
+
+            if (appliedActivities.some(savedId => sameActivityId(savedId, id))) {
+                showToast('鎮ㄥ凡缁忔姤鍚嶈繃杩欎釜娲诲姩浜?);
+                return;
+            }
+
+            appliedActivities.push(id);
+            activity.currentParticipants++;
+            activity.participants.push('\u6211');
+
+            // 淇濆瓨鍒?localStorage
+            saveToLocalStorage();
+
+            filterActivities();
+            renderFeaturedActivities();
+            renderMyActivities();
+
+            showToast('鎶ュ悕鎴愬姛锛佹湡寰呬笌鎮ㄤ竴璧峰弬鍔犳椿鍔?);
+
+            // 濡傛灉鍦ㄥ脊绐椾腑锛屾洿鏂板脊绐楃姸鎬?            if (sameActivityId(currentActivityId, id)) {
+                showDetail(id);
+            }
+        }
+
+        function applyFromModal() {
+            if (currentActivityId) {
+                applyActivity(currentActivityId);
+            }
+        }
+
+        // ==================== Toast 鎻愮ず ====================
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.remove('hidden');
+
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        // ==================== 鍙戝竷娲诲姩 ====================
+        let selectedImageIndex = 0;
+        const publishImages = [
+            'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=600&h=400&fit=crop',
+            'https://images.unsplash.com/photo-1508804185872-d7badad00f7d?w=600&h=400&fit=crop',
+            'https://images.unsplash.com/photo-1551632811-561732d1e306?w=600&h=400&fit=crop'
+        ];
+
+        function openPublishModal() {
+            document.getElementById('publishModal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            selectImage(0);
+        }
+
+        function closePublishModal() {
+            document.getElementById('publishModal').classList.add('hidden');
+            document.body.style.overflow = '';
+            resetPublishForm();
+        }
+
+        function resetPublishForm() {
+            document.getElementById('publishTitle').value = '';
+            document.getElementById('publishCategory').value = 'SPORTS';
+            document.getElementById('publishCity').value = '鍖椾含';
+            document.getElementById('publishLocation').value = '';
+            document.getElementById('publishDate').value = '';
+            document.getElementById('publishTime').value = '';
+            document.getElementById('publishDescription').value = '';
+            document.getElementById('publishFee').value = '';
+            document.getElementById('participantsValue').textContent = '4';
+        }
+
+        function adjustParticipants(delta) {
+            const el = document.getElementById('participantsValue');
+            let value = parseInt(el.textContent);
+            value = Math.max(2, Math.min(20, value + delta));
+            el.textContent = value;
+        }
+
+        function selectImage(index) {
+            selectedImageIndex = index;
+            const options = document.querySelectorAll('.publish-option');
+            options.forEach((opt, i) => {
+                const indicator = opt.querySelector('.selected-indicator');
+                if (i === index) {
+                    opt.classList.remove('border-transparent');
+                    opt.classList.add('border-gray-900');
+                    indicator.classList.remove('hidden');
+                } else {
+                    opt.classList.add('border-transparent');
+                    opt.classList.remove('border-gray-900');
+                    indicator.classList.add('hidden');
+                }
+            });
+        }
+
+        // ==================== 閲嶇疆鏁版嵁 ====================
+        function resetData() {
+            if (confirm('纭畾瑕侀噸缃墍鏈夋暟鎹悧锛熻繖灏嗘竻闄ゆ墍鏈夊凡鍙戝竷鐨勬椿鍔ㄥ拰鎶ュ悕璁板綍銆?)) {
+                // 娓呴櫎 localStorage
+                localStorage.removeItem(STORAGE_KEYS.ACTIVITIES);
+                localStorage.removeItem(STORAGE_KEYS.APPLIED);
+                localStorage.removeItem(STORAGE_KEYS.PUBLISHED);
+
+                // 閲嶇疆涓洪粯璁ゆ暟鎹?                activities = normalizeActivities(defaultActivities);
+                appliedActivities = [];
+                publishedActivities = [];
+
+                // 鍒锋柊椤甸潰
+                renderFeaturedActivities();
+                renderActivities(activities);
+                renderMyActivities();
+
+                showToast('鏁版嵁宸查噸缃?);
+            }
+        }
+
+        async function submitActivity() {
+    const title = document.getElementById('publishTitle').value.trim();
+    const category = document.getElementById('publishCategory').value;
+    const city = document.getElementById('publishCity').value;
+    const location = document.getElementById('publishLocation').value.trim();
+    const dateInput = document.getElementById('publishDate').value;
+    const time = document.getElementById('publishTime').value.trim();
+    const maxParticipants = parseInt(document.getElementById('participantsValue').textContent);
+    const description = document.getElementById('publishDescription').value.trim();
+    const fee = document.getElementById('publishFee').value.trim();
+
+    if (!title) {
+        showToast('璇疯緭鍏ユ椿鍔ㄦ爣棰?);
+        return;
+    }
+    if (!location) {
+        showToast('璇疯緭鍏ユ椿鍔ㄥ湴鐐?);
+        return;
+    }
+    if (!dateInput) {
+        showToast('璇烽€夋嫨娲诲姩鏃ユ湡');
+        return;
+    }
+    if (!time) {
+        showToast('璇疯緭鍏ユ椿鍔ㄦ椂闂?);
+        return;
+    }
+    if (!description) {
+        showToast('璇疯緭鍏ユ椿鍔ㄦ弿杩?);
+        return;
+    }
+    if (!fee) {
+        showToast('璇疯緭鍏ヨ垂鐢ㄨ鏄?);
+        return;
+    }
+
+    // 纭繚鏃ユ湡鏍煎紡涓?YYYY-MM-DD
+    const dateObj = new Date(dateInput);
+    const dateStr = dateInput; // 浣跨敤鏍囧噯鏃ユ湡鏍煎紡 YYYY-MM-DD
+
+    const categoryTypes = {
+        SPORTS: ['缇芥瘺鐞?, '璺戞', '缃戠悆', '娓告吵', '鍋ヨ韩'],
+        LEISURE: ['鍜栧暋', '鐪嬬數褰?, '妗屾父', '鑱氶', 'KTV'],
+        OUTDOOR: ['鐖北', '寰掓', '楠戣', '闇茶惀', '鏃呰']
+    };
+    const type = categoryTypes[category][Math.floor(Math.random() * categoryTypes[category].length)];
+
+    try {
+        const newActivity = {
+            title,
+            type,
+            category,
+            city,
+            location,
+            date: dateStr,  // 浣跨敤鏍囧噯鏃ユ湡鏍煎紡
+            date_display: dateStr,  // 浣跨敤鏍囧噯鏃ユ湡鏍煎紡
+            time,
+            max_participants: maxParticipants,
+            current_participants: 1,
+            description,
+            fee,
+            image: publishImages[selectedImageIndex],
+            featured: true
+        };
+
+        const { data, error } = await supabaseClient
+            .from('activities')
+            .insert([newActivity])
+            .select();
+
+        if (error) {
+            console.error('鍙戝竷娲诲姩澶辫触 - 瀹屾暣閿欒淇℃伅:');
+            console.error('error:', error);
+            console.error('error.message:', error.message);
+            console.error('error.details:', error.details);
+            console.error('error.hint:', error.hint);
+            console.error('error.code:', error.code);
+            throw new Error(error.message || '鎻掑叆鏁版嵁搴撳け璐?);
+        }
+
+        if (Array.isArray(data) && data.length > 0) {
+            const insertedActivity = normalizeActivity(data[0]);
+            publishedActivities.push(insertedActivity.id);
+            appliedActivities.push(insertedActivity.id);
+        }
+
+        const updatedActivities = await fetchActivitiesFromDatabase();
+        if (updatedActivities.length > 0) {
+            activities = normalizeActivities(updatedActivities);
+        } else if (Array.isArray(data) && data.length > 0) {
+            activities = [normalizeActivity(data[0]), ...normalizeActivities(activities)];
+        }
+
+        saveToLocalStorage();
+        renderFeaturedActivities();
+        renderActivities(activities);
+        renderMyActivities();
+        closePublishModal();
+
+        showToast('娲诲姩鍙戝竷鎴愬姛锛?);
+    } catch (error) {
+        console.error('鍙戝竷娲诲姩澶辫触:', error);
+        showToast('娲诲姩鍙戝竷澶辫触锛岃閲嶈瘯');
+    }
+}
+    </script>
+</body>
+</html>
+
