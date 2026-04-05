@@ -708,6 +708,13 @@
       const isPublished = currentMyTab === 'published';
       const badgeText = isPublished ? '我发布的' : '已报名';
       const badgeCls = isPublished ? 'bg-purple-600' : 'bg-blue-600';
+      const topRightAction = isPublished
+        ? `<button type="button" onclick='event.stopPropagation(); deletePublishedActivity(${toInlineId(activity.id)})' class="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 hover:bg-white shadow-sm flex items-center justify-center text-gray-700 transition-all" aria-label="删除活动" title="删除活动">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 7h12m-9 0V5.75A1.75 1.75 0 0110.75 4h2.5A1.75 1.75 0 0115 5.75V7m-7 0-.6 10.2A2 2 0 009.4 19h5.2a2 2 0 001.996-1.8L17 7M10 11v4m4-4v4"></path>
+            </svg>
+          </button>`
+        : `<div class="absolute top-3 right-3 ${badgeCls} px-2.5 py-1 rounded-full text-xs font-medium text-white">${badgeText}</div>`;
       const actionButton = isPublished
         ? `<button type="button" onclick='event.stopPropagation(); showDetail(${toInlineId(activity.id)})' class="bg-gray-900 text-white hover:bg-gray-800 px-4 py-2 rounded-xl text-sm font-medium transition-all">查看详情</button>`
         : `<button type="button" onclick='event.stopPropagation(); cancelApply(${toInlineId(activity.id)})' class="bg-red-50 text-red-600 hover:bg-red-100 px-4 py-2 rounded-xl text-sm font-medium transition-all">取消报名</button>`;
@@ -717,7 +724,8 @@
           <div class="relative h-52 overflow-hidden">
             <img src="${activity.image}" alt="${escapeHtml(activity.title)}" class="card-img w-full h-full object-cover">
             <div class="absolute inset-0 card-overlay"></div>
-            <div class="absolute top-3 right-3 ${badgeCls} px-2.5 py-1 rounded-full text-xs font-medium text-white">${badgeText}</div>
+            <div class="absolute top-3 left-3 ${badgeCls} px-2.5 py-1 rounded-full text-xs font-medium text-white">${badgeText}</div>
+            ${topRightAction}
             <div class="absolute bottom-0 left-0 right-0 p-4">
               <h3 class="text-white font-semibold text-lg mb-2">${escapeHtml(activity.title)}</h3>
               <div class="flex items-center gap-3 text-white/90 text-sm">
@@ -733,6 +741,33 @@
         </div>
       `;
     }).join('');
+  }
+
+  async function deletePublishedActivity(id) {
+    id = normalizeActivityId(id);
+    if (!confirm('确定删除这个活动吗？')) return;
+
+    if (!supabaseClient) {
+      showToast('Supabase 未连接，无法删除');
+      return;
+    }
+
+    try {
+      const { error } = await supabaseClient.from('activities').delete().eq('id', id);
+      if (error) {
+        showToast(error.message || '删除失败');
+        return;
+      }
+
+      publishedActivities = publishedActivities.filter(savedId => !sameActivityId(savedId, id));
+      if (sameActivityId(currentActivityId, id)) closeModal();
+
+      await refreshActivitiesFromSupabase();
+      showToast('删除成功');
+    } catch (error) {
+      console.error('[deletePublishedActivity] failed', error);
+      showToast((error && error.message) ? error.message : String(error));
+    }
   }
 
   function showDetail(id) {
